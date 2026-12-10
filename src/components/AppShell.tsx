@@ -99,13 +99,11 @@ export function AppShell({
     <div className="flex h-full flex-col bg-[#1A1D21] text-slate-200">
       <div className="flex h-16 items-center justify-between border-b border-slate-700/70 px-4">
         <Link href="/dashboard" className="flex items-center gap-2.5">
-          <div className="flex h-10 w-14 shrink-0 items-center justify-center overflow-hidden rounded-md bg-black/70 p-0.5 ring-1 ring-orange-500/30">
-            <img
-              src="/images/boss-logo.jpg"
-              alt="BossTradingSystem Logo"
-              className="h-full w-full object-contain"
-            />
-          </div>
+          <img
+            src="/images/boss-logo.png"
+            alt="BossTradingSystem Logo"
+            className="h-10 w-14 shrink-0 object-contain"
+          />
           <div className="leading-tight">
             <div className="text-sm font-bold tracking-wide text-white">
               BOSS TRADING

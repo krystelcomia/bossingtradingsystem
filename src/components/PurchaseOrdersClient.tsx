@@ -655,13 +655,11 @@ export function PurchaseOrdersClient({
             <div className="space-y-6">
               <div className="flex items-start justify-between border-b border-slate-300 pb-4">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-12 w-16 shrink-0 items-center justify-center overflow-hidden rounded-md bg-[#111317] p-0.5">
-                    <img
-                      src="/images/boss-logo.jpg"
-                      alt="BossTradingSystem Logo"
-                      className="h-full w-full object-contain"
-                    />
-                  </div>
+                  <img
+                    src="/images/boss-logo.png"
+                    alt="BossTradingSystem Logo"
+                    className="h-12 w-16 shrink-0 object-contain"
+                  />
                   <div>
                     <h3 className="text-xl font-bold text-slate-900">PURCHASE ORDER</h3>
                     <p className="text-xs text-slate-500">BossTradingSystem — Heavy Equipment &amp; Fleet Operations</p>

@@ -21,9 +21,9 @@ function BrandLogo() {
   return (
     <div className="relative h-16 w-24 shrink-0 sm:h-20 sm:w-28">
       <img
-        src="/images/boss-logo.jpg"
+        src="/images/boss-logo.png"
         alt="BossTradingSystem Official Logo"
-        className="h-full w-full object-contain mix-blend-lighten drop-shadow-[0_4px_14px_rgba(249,115,22,0.35)]"
+        className="h-full w-full object-contain drop-shadow-[0_4px_14px_rgba(0,0,0,0.6)]"
       />
     </div>
   );
