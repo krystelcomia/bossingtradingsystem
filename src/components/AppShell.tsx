@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -95,13 +95,64 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const [liveProfile, setLiveProfile] = useState<UserProfile>(profile);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [signOutOpen, setSignOutOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+
+  useEffect(() => {
+    setLiveProfile(profile);
+  }, [profile]);
+
+  useEffect(() => {
+    const onProfileUpdated = (event: Event) => {
+      const updated = (event as CustomEvent<UserProfile>).detail;
+      if (updated && updated.id === profile.id) {
+        setLiveProfile(updated);
+      }
+    };
+    window.addEventListener('boss:profile-updated', onProfileUpdated);
+
+    const supabase = createClient();
+    const channel = supabase
+      .channel(`profile_sync_${profile.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'user_profiles',
+          filter: `id=eq.${profile.id}`,
+        },
+        async (payload) => {
+          const next = payload.new as UserProfile;
+          if (!next) return;
+          if (next.is_active === false) {
+            await supabase.auth.signOut();
+            router.push('/login');
+            router.refresh();
+            return;
+          }
+          setLiveProfile((prev) => {
+            if (prev.role_name !== next.role_name) {
+              router.refresh();
+            }
+            return { ...prev, ...next };
+          });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      window.removeEventListener('boss:profile-updated', onProfileUpdated);
+      supabase.removeChannel(channel);
+    };
+  }, [profile.id, router]);
+
   const dashboardHref =
-    profile.role_name === 'admin'
+    liveProfile.role_name === 'admin'
       ? '/dashboard'
-      : profile.role_name === 'staff'
+      : liveProfile.role_name === 'staff'
       ? '/staff/dashboard'
       : '/viewer/dashboard';
 
@@ -148,7 +199,7 @@ export function AppShell({
       <nav className="no-scrollbar flex-1 space-y-5 overflow-y-auto px-3 py-4">
         {NAV_GROUPS.map((group) => {
           const visibleItems = group.items.filter((item) =>
-            item.roles.includes(profile.role_name)
+            item.roles.includes(liveProfile.role_name)
           );
           if (visibleItems.length === 0) return null;
 
@@ -195,11 +246,11 @@ export function AppShell({
       <div className="border-t border-slate-700/70 p-3">
         <div className="mb-2.5 rounded-md bg-[#2A2F36] px-3 py-2">
           <div className="truncate text-sm font-semibold text-white">
-            {profile.full_name}
+            {liveProfile.full_name}
           </div>
-          <div className="truncate text-xs text-slate-400">{profile.email}</div>
+          <div className="truncate text-xs text-slate-400">{liveProfile.email}</div>
           <span className="mt-1.5 inline-block rounded bg-orange-500/20 px-2 py-0.5 text-[11px] font-semibold text-orange-300">
-            {ROLE_LABELS[profile.role_name] ?? profile.role_name}
+            {ROLE_LABELS[liveProfile.role_name] ?? liveProfile.role_name}
           </span>
         </div>
         <button
@@ -244,7 +295,7 @@ export function AppShell({
           </button>
           <span className="text-sm font-bold text-slate-900">BOSS TRADING SYSTEM</span>
           <span className="rounded bg-slate-100 px-2 py-1 text-xs font-medium text-slate-700">
-            {ROLE_LABELS[profile.role_name]}
+            {ROLE_LABELS[liveProfile.role_name]}
           </span>
         </header>
 
@@ -252,7 +303,7 @@ export function AppShell({
           <div className="mx-auto max-w-7xl">{children}</div>
         </main>
       </div>
-      <BossChatWidget profile={profile} />
+      <BossChatWidget profile={liveProfile} />
 
       <ConfirmDialog
         open={signOutOpen}

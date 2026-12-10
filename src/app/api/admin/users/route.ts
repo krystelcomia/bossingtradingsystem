@@ -127,6 +127,7 @@ export async function PATCH(request: Request) {
     const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
     const authPatch: {
       email?: string;
+      email_confirm?: boolean;
       user_metadata?: Record<string, unknown>;
       ban_duration?: string;
     } = {};
@@ -148,6 +149,7 @@ export async function PATCH(request: Request) {
         }
         patch.email = cleanEmail;
         authPatch.email = cleanEmail;
+        authPatch.email_confirm = true;
       }
     }
     if (department !== undefined) {
@@ -180,7 +182,12 @@ export async function PATCH(request: Request) {
       }
     }
 
-    const { error } = await admin.from('user_profiles').update(patch).eq('id', id);
+    const { data: updatedProfile, error } = await admin
+      .from('user_profiles')
+      .update(patch)
+      .eq('id', id)
+      .select('*')
+      .single();
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });
 
     const action =
@@ -208,7 +215,7 @@ export async function PATCH(request: Request) {
       remarks: `${action} for ${target.email}`,
     });
 
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ success: true, user: updatedProfile });
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Failed to update user.' },

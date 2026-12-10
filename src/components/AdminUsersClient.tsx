@@ -120,6 +120,7 @@ export function AdminUsersClient({
       .select('*')
       .order('created_at', { ascending: false });
     setUsers((data ?? []) as UserProfile[]);
+    router.refresh();
   };
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -177,6 +178,9 @@ export function AdminUsersClient({
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Failed to update account.');
+      if (json.user) {
+        window.dispatchEvent(new CustomEvent('boss:profile-updated', { detail: json.user }));
+      }
       setFeedback({ type: 'success', msg: `Account ${editForm.email} updated.` });
       setEditUser(null);
       await reload();
