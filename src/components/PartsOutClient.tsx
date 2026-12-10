@@ -357,8 +357,8 @@ export function PartsOutClient({
         <div className="hidden items-center gap-3 border-b border-slate-300 p-4 print:flex">
           <img
             src="/images/boss-logo.png"
-            alt="BossTradingSystem Logo"
-            className="h-10 w-14 shrink-0 object-contain"
+            alt="BOSS TRADING - Inventory & Fleet Ops"
+            className="h-12 w-auto shrink-0 object-contain"
           />
           <div>
             <div className="text-[10px] font-bold uppercase tracking-wider text-orange-600">BossTradingSystem</div>

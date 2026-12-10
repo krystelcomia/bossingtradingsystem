@@ -391,8 +391,8 @@ export function ReportsClient({ categories }: { categories: Category[] }) {
         <div className="flex items-center gap-3 border-b border-slate-200 bg-slate-50 px-4 py-3">
           <img
             src="/images/boss-logo.png"
-            alt="BossTradingSystem Logo"
-            className="hidden h-10 w-14 shrink-0 object-contain print:block"
+            alt="BOSS TRADING - Inventory & Fleet Ops"
+            className="hidden h-12 w-auto shrink-0 object-contain print:block"
           />
           <div>
             <div className="hidden text-[10px] font-bold uppercase tracking-wider text-orange-600 print:block">
