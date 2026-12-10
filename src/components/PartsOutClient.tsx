@@ -34,7 +34,7 @@ import type {
   Vehicle,
 } from '@/lib/types';
 import { formatDate } from '@/lib/utils';
-import { exportToExcel, exportToPdf } from '@/lib/export';
+import { exportToExcel, exportToPdf, printReport } from '@/lib/export';
 import { StatusBadge } from './StatusBadge';
 import { ConfirmDialog } from './ConfirmDialog';
 import { PageHeader } from './PageHeader';
@@ -277,7 +277,29 @@ export function PartsOutClient({
             </button>
             <button
               type="button"
-              onClick={() => window.print()}
+              onClick={() =>
+                printReport(
+                  'Parts Out Records',
+                  `Total records: ${filtered.length}`,
+                  [
+                    { header: 'Reference #', key: 'reference_no' },
+                    { header: 'Issued Date', key: 'issued_date' },
+                    { header: 'Assignment', key: 'assignment_type' },
+                    { header: 'Requested By', key: 'requested_by' },
+                    { header: 'Purpose', key: 'purpose' },
+                    { header: 'Status', key: 'status' },
+                  ],
+                  filtered.map((r) => ({
+                    reference_no: r.reference_no,
+                    issued_date: r.issued_date,
+                    assignment_type: r.assignment_type,
+                    requested_by: r.requested_by,
+                    purpose: r.purpose,
+                    status: r.status,
+                  })),
+                  'landscape'
+                )
+              }
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
             >
               <Printer className="h-4 w-4" /> Print

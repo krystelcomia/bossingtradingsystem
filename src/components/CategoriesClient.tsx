@@ -4,7 +4,7 @@ import { useState, useMemo } from 'react';
 import { Plus, Search, Edit2, Archive, RotateCcw, Tags, X, FileSpreadsheet, FileText, Printer, CheckCircle2, Package } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import type { Category, UserRole } from '@/lib/types';
-import { exportToExcel, exportToPdf } from '@/lib/export';
+import { exportToExcel, exportToPdf, printReport } from '@/lib/export';
 import { ConfirmDialog } from './ConfirmDialog';
 import { StatusBadge } from './StatusBadge';
 import { PageHeader } from './PageHeader';
@@ -208,7 +208,27 @@ export function CategoriesClient({
             </button>
             <button
               type="button"
-              onClick={() => window.print()}
+              onClick={() =>
+                printReport(
+                  'Inventory Categories',
+                  `Total categories: ${filtered.length}`,
+                  [
+                    { header: 'Code', key: 'code' },
+                    { header: 'Category Name', key: 'name' },
+                    { header: 'Description', key: 'description' },
+                    { header: 'Active Items', key: 'item_count' },
+                    { header: 'Status', key: 'status' },
+                  ],
+                  filtered.map((c) => ({
+                    code: c.code,
+                    name: c.name,
+                    description: c.description ?? '',
+                    item_count: c.item_count ?? 0,
+                    status: c.is_archived ? 'Archived' : 'Active',
+                  })),
+                  'portrait'
+                )
+              }
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
             >
               <Printer className="h-4 w-4" /> Print

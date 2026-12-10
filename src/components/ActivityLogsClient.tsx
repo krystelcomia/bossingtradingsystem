@@ -1,10 +1,10 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { History, Search, FileSpreadsheet, FileText } from 'lucide-react';
+import { History, Search, FileSpreadsheet, FileText, Printer } from 'lucide-react';
 import type { ActivityLog } from '@/lib/types';
 import { formatDateTime } from '@/lib/utils';
-import { exportToExcel, exportToPdf } from '@/lib/export';
+import { exportToExcel, exportToPdf, printReport } from '@/lib/export';
 import { PageHeader } from './PageHeader';
 
 export function ActivityLogsClient({ initialLogs }: { initialLogs: ActivityLog[] }) {
@@ -95,6 +95,35 @@ export function ActivityLogsClient({ initialLogs }: { initialLogs: ActivityLog[]
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
             >
               <FileText className="h-4 w-4 text-red-400" /> PDF
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                printReport(
+                  'Activity History',
+                  `Total records: ${filtered.length}`,
+                  [
+                    { header: 'Date & Time', key: 'created_at' },
+                    { header: 'Module', key: 'module' },
+                    { header: 'Action', key: 'action' },
+                    { header: 'Reference #', key: 'reference_no' },
+                    { header: 'Processed By', key: 'user_name' },
+                    { header: 'Remarks', key: 'remarks' },
+                  ],
+                  filtered.map((l) => ({
+                    created_at: formatDateTime(l.created_at),
+                    module: l.module,
+                    action: l.action,
+                    reference_no: l.reference_no ?? '',
+                    user_name: l.user_name ?? l.user_email ?? '',
+                    remarks: l.remarks ?? '',
+                  })),
+                  'landscape'
+                )
+              }
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+            >
+              <Printer className="h-4 w-4" /> Print
             </button>
           </>
         }

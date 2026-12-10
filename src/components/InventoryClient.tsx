@@ -37,7 +37,7 @@ import type {
   UserRole,
 } from '@/lib/types';
 import { formatCurrency, formatDate, formatNumber, getStockStatus } from '@/lib/utils';
-import { exportToExcel, exportToPdf } from '@/lib/export';
+import { exportToExcel, exportToPdf, printReport } from '@/lib/export';
 import { StatusBadge } from './StatusBadge';
 import { ConfirmDialog } from './ConfirmDialog';
 import { PageHeader } from './PageHeader';
@@ -369,7 +369,33 @@ export function InventoryClient({
             </button>
             <button
               type="button"
-              onClick={() => window.print()}
+              onClick={() =>
+                printReport(
+                  mode === 'inventory' ? 'Inventory Monitoring' : 'Parts Lists',
+                  `Filtered records: ${filtered.length}`,
+                  [
+                    { header: 'Item Code', key: 'item_code' },
+                    { header: 'Item Name', key: 'name' },
+                    { header: 'Category', key: 'category' },
+                    { header: 'Unit', key: 'unit' },
+                    { header: 'On Hand', key: 'quantity_on_hand' },
+                    { header: 'Min Stock', key: 'min_stock_level' },
+                    { header: 'Unit Cost', key: 'unit_cost' },
+                    { header: 'Status', key: 'status' },
+                  ],
+                  filtered.map((i) => ({
+                    item_code: i.item_code,
+                    name: i.name,
+                    category: i.category?.name ?? '',
+                    unit: i.unit,
+                    quantity_on_hand: i.quantity_on_hand,
+                    min_stock_level: i.min_stock_level,
+                    unit_cost: i.unit_cost,
+                    status: getStockStatus(i),
+                  })),
+                  'landscape'
+                )
+              }
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
             >
               <Printer className="h-4 w-4" /> Print

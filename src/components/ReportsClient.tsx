@@ -5,7 +5,7 @@ import { FileSpreadsheet, FileText, Printer, Search, FileBarChart2 } from 'lucid
 import { createClient } from '@/lib/supabase/client';
 import type { Category } from '@/lib/types';
 import { formatCurrency, formatDate, getStockStatus } from '@/lib/utils';
-import { exportToExcel, exportToPdf, type ExportColumn } from '@/lib/export';
+import { exportToExcel, exportToPdf, printReport, type ExportColumn } from '@/lib/export';
 import { PageHeader } from './PageHeader';
 
 type ReportType =
@@ -333,7 +333,14 @@ export function ReportsClient({ categories }: { categories: Category[] }) {
             </button>
             <button
               type="button"
-              onClick={() => window.print()}
+              onClick={() =>
+                printReport(
+                  reportTitle,
+                  `Filtered records: ${filteredRows.length}`,
+                  columns,
+                  filteredRows
+                )
+              }
               className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-orange-500 to-orange-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:from-orange-400 hover:to-orange-500"
             >
               <Printer className="h-4 w-4" /> Print

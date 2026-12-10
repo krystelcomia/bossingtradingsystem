@@ -329,6 +329,261 @@ export function exportToPdf(
   doc.save(`${formatBossFilename(filename)}.pdf`);
 }
 
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function formatCellForDisplay(val: unknown, kind: ColumnKind): string {
+  if (val === null || val === undefined || val === '') return '—';
+  if (kind === 'currency') {
+    const num = parseNumericValue(val);
+    if (num !== null) {
+      return `₱${num.toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })}`;
+    }
+  }
+  if (kind === 'number') {
+    const num = parseNumericValue(val);
+    if (num !== null) {
+      return num.toLocaleString('en-US', { maximumFractionDigits: 2 });
+    }
+  }
+  return String(val);
+}
+
+export function printHtmlDocument(
+  bodyHtml: string,
+  documentTitle: string,
+  orientation: 'portrait' | 'landscape' = 'portrait'
+) {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+
+  const iframe = document.createElement('iframe');
+  iframe.style.position = 'fixed';
+  iframe.style.right = '0';
+  iframe.style.bottom = '0';
+  iframe.style.width = '0';
+  iframe.style.height = '0';
+  iframe.style.border = '0';
+  iframe.style.visibility = 'hidden';
+  document.body.appendChild(iframe);
+
+  const doc = iframe.contentDocument || iframe.contentWindow?.document;
+  if (!doc) {
+    document.body.removeChild(iframe);
+    return;
+  }
+
+  doc.open();
+  doc.write(`<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>${escapeHtml(documentTitle)}</title>
+  <style>
+    @page {
+      size: A4 ${orientation};
+      margin: 12mm;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', 'Aptos', 'Segoe UI', Arial, sans-serif;
+      color: #0f172a;
+      background: #ffffff;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .print-header {
+      border-top: 3px solid #f97316;
+      border-bottom: 1.5px solid #cbd5e1;
+      padding: 10px 0 12px 0;
+      margin-bottom: 14px;
+    }
+    .brand-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+    }
+    .brand-name {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #111827;
+    }
+    .brand-name span {
+      color: #ea580c;
+    }
+    .brand-sub {
+      font-size: 10.5px;
+      font-style: italic;
+      color: #475569;
+      margin-top: 1px;
+    }
+    .meta-info {
+      text-align: right;
+      font-size: 9.5px;
+      color: #475569;
+      line-height: 1.45;
+    }
+    .report-title {
+      font-size: 19px;
+      font-weight: 800;
+      color: #0f172a;
+      margin: 10px 0 2px 0;
+    }
+    .report-subtitle {
+      font-size: 10.5px;
+      color: #475569;
+      margin: 0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10px;
+    }
+    thead {
+      display: table-header-group;
+    }
+    tr {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    th {
+      background-color: #1a1d21;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 9.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      padding: 7px 8px;
+      border: 1px solid #1a1d21;
+      border-bottom: 2px solid #f97316;
+      vertical-align: middle;
+    }
+    td {
+      padding: 6px 8px;
+      border: 1px solid #e2e8f0;
+      vertical-align: middle;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+      line-height: 1.35;
+    }
+    tbody tr:nth-child(even) {
+      background-color: #f8fafc;
+    }
+    .align-left { text-align: left; }
+    .align-center { text-align: center; }
+    .align-right { text-align: right; font-variant-numeric: tabular-nums; }
+    .empty-row {
+      text-align: center;
+      color: #64748b;
+      padding: 18px;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+  ${bodyHtml}
+</body>
+</html>`);
+  doc.close();
+
+  const cleanup = () => {
+    setTimeout(() => {
+      if (iframe.parentNode) {
+        iframe.parentNode.removeChild(iframe);
+      }
+    }, 500);
+  };
+
+  const win = iframe.contentWindow;
+  if (!win) {
+    cleanup();
+    return;
+  }
+
+  win.onafterprint = cleanup;
+  setTimeout(() => {
+    win.focus();
+    win.print();
+    setTimeout(cleanup, 60000);
+  }, 150);
+}
+
+export function printReport(
+  title: string,
+  subtitle: string,
+  columns: ExportColumn[],
+  rows: Record<string, unknown>[],
+  orientation?: 'portrait' | 'landscape'
+) {
+  const resolvedOrientation =
+    orientation ?? (columns.length >= 6 ? 'landscape' : 'portrait');
+  const colKinds = columns.map((c) => detectColumnKind(c.header));
+
+  const alignClass = (kind: ColumnKind) =>
+    kind === 'currency' || kind === 'number'
+      ? 'align-right'
+      : kind === 'date' || kind === 'code'
+      ? 'align-center'
+      : 'align-left';
+
+  const ths = columns
+    .map((c, idx) => `<th class="${alignClass(colKinds[idx])}">${escapeHtml(c.header)}</th>`)
+    .join('');
+
+  const trs =
+    rows.length === 0
+      ? `<tr><td colspan="${columns.length}" class="empty-row">No records found matching the current filters.</td></tr>`
+      : rows
+          .map(
+            (row) =>
+              `<tr>${columns
+                .map((c, idx) => {
+                  const kind = colKinds[idx];
+                  const text = formatCellForDisplay(row[c.key], kind);
+                  return `<td class="${alignClass(kind)}">${escapeHtml(text)}</td>`;
+                })
+                .join('')}</tr>`
+          )
+          .join('');
+
+  const bodyHtml = `
+    <div class="print-header">
+      <div class="brand-row">
+        <div>
+          <div class="brand-name">BOSS <span>TRADING</span></div>
+          <div class="brand-sub">Inventory &amp; Fleet Operations System</div>
+        </div>
+        <div class="meta-info">
+          <div>Total Records: <strong>${rows.length}</strong></div>
+          <div>Printed: ${escapeHtml(new Date().toLocaleString())}</div>
+        </div>
+      </div>
+      <h1 class="report-title">${escapeHtml(title)}</h1>
+      ${subtitle ? `<p class="report-subtitle">${escapeHtml(subtitle)}</p>` : ''}
+    </div>
+    <table>
+      <thead><tr>${ths}</tr></thead>
+      <tbody>${trs}</tbody>
+    </table>
+  `;
+
+  printHtmlDocument(bodyHtml, `${title} (Boss Trading)`, resolvedOrientation);
+}
+
 export function printDocument() {
   if (typeof window !== 'undefined') {
     window.print();

@@ -5,7 +5,7 @@ import { CalendarRange, RefreshCw, FileSpreadsheet, FileText, Printer, Search, P
 import { createClient } from '@/lib/supabase/client';
 import type { Category, InventoryItem, InventoryTransaction, MonthlySnapshot, UserRole } from '@/lib/types';
 import { formatDate, formatNumber } from '@/lib/utils';
-import { exportToExcel, exportToPdf } from '@/lib/export';
+import { exportToExcel, exportToPdf, printReport } from '@/lib/export';
 import { PageHeader } from './PageHeader';
 import {
   FormModal,
@@ -253,7 +253,14 @@ export function MonthlyInventoryClient({
             </button>
             <button
               type="button"
-              onClick={() => window.print()}
+              onClick={() =>
+                printReport(
+                  'Monthly Inventory Summary',
+                  `Period: ${MONTHS[month - 1]} ${year}`,
+                  exportCols,
+                  exportRows
+                )
+              }
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
             >
               <Printer className="h-4 w-4" /> Print

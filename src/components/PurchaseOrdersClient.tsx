@@ -21,7 +21,7 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import type { InventoryItem, PurchaseOrder, PurchaseOrderStatus, Supplier, UserRole } from '@/lib/types';
 import { formatCurrency, formatDate } from '@/lib/utils';
-import { exportToExcel, exportToPdf } from '@/lib/export';
+import { exportToExcel, exportToPdf, printReport } from '@/lib/export';
 import { StatusBadge } from './StatusBadge';
 import {
   FormModal,
@@ -332,7 +332,29 @@ export function PurchaseOrdersClient({
             </button>
             <button
               type="button"
-              onClick={() => window.print()}
+              onClick={() =>
+                printReport(
+                  'Purchase Orders',
+                  `Total orders: ${filtered.length}`,
+                  [
+                    { header: 'PO Number', key: 'po_number' },
+                    { header: 'Supplier', key: 'supplier' },
+                    { header: 'Order Date', key: 'order_date' },
+                    { header: 'Expected Delivery', key: 'expected_delivery_date' },
+                    { header: 'Total Amount', key: 'total_amount' },
+                    { header: 'Status', key: 'status' },
+                  ],
+                  filtered.map((o) => ({
+                    po_number: o.po_number,
+                    supplier: o.supplier?.name ?? '',
+                    order_date: o.order_date,
+                    expected_delivery_date: o.expected_delivery_date ?? '',
+                    total_amount: o.total_amount,
+                    status: o.status,
+                  })),
+                  'landscape'
+                )
+              }
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
             >
               <Printer className="h-4 w-4" /> Print
@@ -736,7 +758,28 @@ export function PurchaseOrdersClient({
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => window.print()}
+                  onClick={() => {
+                    if (!viewOrder) return;
+                    printReport(
+                      `Purchase Order — ${viewOrder.po_number}`,
+                      `Supplier: ${viewOrder.supplier?.name ?? '—'} • Order Date: ${formatDate(viewOrder.order_date)} • Status: ${viewOrder.status}`,
+                      [
+                        { header: 'Item Code', key: 'item_code' },
+                        { header: 'Part Description', key: 'name' },
+                        { header: 'Qty Ordered', key: 'qty' },
+                        { header: 'Unit Cost', key: 'unit_cost' },
+                        { header: 'Subtotal', key: 'subtotal' },
+                      ],
+                      (viewOrder.items ?? []).map((it) => ({
+                        item_code: it.item?.item_code ?? '',
+                        name: it.item?.name ?? '',
+                        qty: `${it.quantity_ordered} ${it.item?.unit ?? ''}`.trim(),
+                        unit_cost: it.unit_cost,
+                        subtotal: it.subtotal,
+                      })),
+                      'portrait'
+                    );
+                  }}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-orange-600 to-orange-500 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:from-orange-500 hover:to-amber-500"
                 >
                   <Printer className="h-3.5 w-3.5" /> Print PO

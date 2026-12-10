@@ -34,7 +34,7 @@ import type {
   UserRole,
 } from '@/lib/types';
 import { formatCurrency, formatDate } from '@/lib/utils';
-import { exportToExcel, exportToPdf } from '@/lib/export';
+import { exportToExcel, exportToPdf, printReport } from '@/lib/export';
 import { StatusBadge } from './StatusBadge';
 import { ConfirmDialog } from './ConfirmDialog';
 import { PageHeader } from './PageHeader';
@@ -297,7 +297,31 @@ export function PartsInClient({
             </button>
             <button
               type="button"
-              onClick={() => window.print()}
+              onClick={() =>
+                printReport(
+                  'Parts In Records',
+                  `Total records: ${filtered.length}`,
+                  [
+                    { header: 'Reference #', key: 'reference_no' },
+                    { header: 'Date Received', key: 'received_date' },
+                    { header: 'Source', key: 'source_type' },
+                    { header: 'PO #', key: 'po_number' },
+                    { header: 'Supplier', key: 'supplier_name' },
+                    { header: 'DR #', key: 'delivery_receipt_no' },
+                    { header: 'Status', key: 'status' },
+                  ],
+                  filtered.map((r) => ({
+                    reference_no: r.reference_no,
+                    received_date: r.received_date,
+                    source_type: r.source_type,
+                    po_number: r.purchase_order?.po_number ?? '',
+                    supplier_name: r.supplier_name ?? '',
+                    delivery_receipt_no: r.delivery_receipt_no ?? '',
+                    status: r.status,
+                  })),
+                  'landscape'
+                )
+              }
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
             >
               <Printer className="h-4 w-4" /> Print

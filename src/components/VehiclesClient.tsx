@@ -35,7 +35,7 @@ import type {
   Vehicle,
 } from '@/lib/types';
 import { formatCurrency, formatDate } from '@/lib/utils';
-import { exportToExcel, exportToPdf } from '@/lib/export';
+import { exportToExcel, exportToPdf, printReport } from '@/lib/export';
 import { StatusBadge } from './StatusBadge';
 import { PageHeader } from './PageHeader';
 
@@ -537,7 +537,101 @@ export function VehiclesClient({
             </button>
             <button
               type="button"
-              onClick={() => window.print()}
+              onClick={() => {
+                if (tab === 'vehicles') {
+                  printReport(
+                    'Vehicle List',
+                    `Company Trucks & Vehicles (${filteredVehicles.length} records)`,
+                    [
+                      { header: 'Asset Code', key: 'asset_code' },
+                      { header: 'Name', key: 'name' },
+                      { header: 'Type', key: 'vehicle_type' },
+                      { header: 'Brand', key: 'brand' },
+                      { header: 'Model', key: 'model' },
+                      { header: 'Plate #', key: 'plate_number' },
+                      { header: 'Status', key: 'status' },
+                    ],
+                    filteredVehicles.map((v) => ({
+                      asset_code: v.asset_code,
+                      name: v.name,
+                      vehicle_type: v.vehicle_type,
+                      brand: v.brand ?? '',
+                      model: v.model ?? '',
+                      plate_number: v.plate_number ?? '',
+                      status: v.status,
+                    })),
+                    'landscape'
+                  );
+                } else if (tab === 'equipment') {
+                  printReport(
+                    'Heavy Equipment Fleet',
+                    `Registered Heavy Equipment (${filteredEquipment.length} records)`,
+                    [
+                      { header: 'Asset Code', key: 'asset_code' },
+                      { header: 'Name', key: 'name' },
+                      { header: 'Type', key: 'equipment_type' },
+                      { header: 'Brand', key: 'brand' },
+                      { header: 'Model', key: 'model' },
+                      { header: 'Serial #', key: 'serial_number' },
+                      { header: 'Status', key: 'status' },
+                    ],
+                    filteredEquipment.map((e) => ({
+                      asset_code: e.asset_code,
+                      name: e.name,
+                      equipment_type: e.equipment_type,
+                      brand: e.brand ?? '',
+                      model: e.model ?? '',
+                      serial_number: e.serial_number ?? '',
+                      status: e.status,
+                    })),
+                    'landscape'
+                  );
+                } else if (tab === 'rentals') {
+                  printReport(
+                    'Equipment Rentals',
+                    `Heavy Equipment Rental Records (${filteredRentals.length} records)`,
+                    [
+                      { header: 'Rental #', key: 'rental_no' },
+                      { header: 'Equipment', key: 'equipment' },
+                      { header: 'Customer', key: 'customer_name' },
+                      { header: 'Start Date', key: 'rental_date' },
+                      { header: 'Expected Return', key: 'expected_return_date' },
+                      { header: 'Status', key: 'status' },
+                    ],
+                    filteredRentals.map((r) => ({
+                      rental_no: r.rental_no,
+                      equipment: r.equipment?.name ?? '',
+                      customer_name: r.customer_name,
+                      rental_date: r.rental_date,
+                      expected_return_date: r.expected_return_date,
+                      status: r.status,
+                    })),
+                    'landscape'
+                  );
+                } else {
+                  printReport(
+                    'Maintenance History',
+                    `Fleet Maintenance & Repair Records (${filteredMaint.length} records)`,
+                    [
+                      { header: 'Record #', key: 'record_no' },
+                      { header: 'Type', key: 'maintenance_type' },
+                      { header: 'Description', key: 'description' },
+                      { header: 'Start Date', key: 'start_date' },
+                      { header: 'Cost', key: 'cost' },
+                      { header: 'Status', key: 'status' },
+                    ],
+                    filteredMaint.map((m) => ({
+                      record_no: m.record_no,
+                      maintenance_type: m.maintenance_type,
+                      description: m.description,
+                      start_date: m.start_date,
+                      cost: m.cost,
+                      status: m.status,
+                    })),
+                    'landscape'
+                  );
+                }
+              }}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
             >
               <Printer className="h-4 w-4" /> Print
