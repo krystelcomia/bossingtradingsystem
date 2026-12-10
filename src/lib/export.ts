@@ -391,17 +391,17 @@ export function printHtmlDocument(
   <style>
     @page {
       size: A4 ${orientation};
-      margin: 10mm 11mm 14mm 11mm;
+      margin: 16mm 18mm 18mm 18mm;
       @bottom-left {
         content: "BOSS TRADING — Inventory & Fleet Operations";
-        font-family: 'Inter', 'Aptos', 'Segoe UI', Arial, sans-serif;
-        font-size: 8pt;
+        font-family: 'Aptos', 'Arial', sans-serif;
+        font-size: 9pt;
         color: #64748b;
       }
       @bottom-right {
         content: "Page " counter(page) " of " counter(pages);
-        font-family: 'Inter', 'Aptos', 'Segoe UI', Arial, sans-serif;
-        font-size: 8pt;
+        font-family: 'Aptos', 'Arial', sans-serif;
+        font-size: 9pt;
         color: #64748b;
       }
     }
@@ -411,14 +411,15 @@ export function printHtmlDocument(
     body {
       margin: 0;
       padding: 0;
-      font-family: 'Inter', 'Aptos', 'Segoe UI', Arial, sans-serif;
+      font-family: 'Aptos', 'Arial', sans-serif;
       color: #0f172a;
       background: #ffffff;
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
     }
     table.report-table {
-      width: 100%;
+      width: 96%;
+      margin: 0 auto;
       border-collapse: collapse;
       table-layout: fixed;
     }
@@ -430,7 +431,7 @@ export function printHtmlDocument(
       page-break-inside: avoid;
     }
     .doc-header-cell {
-      padding: 0 0 8px 0;
+      padding: 0 0 12px 0;
       border: none;
       background: #ffffff;
       text-align: center;
@@ -439,70 +440,71 @@ export function printHtmlDocument(
     .doc-header-wrap {
       border-top: 3px solid #f97316;
       border-bottom: 1.5px solid #cbd5e1;
-      padding: 8px 0 8px 0;
+      padding: 12px 0 10px 0;
       text-align: center;
     }
     .brand-logo {
       display: block;
-      height: 44px;
+      height: 48px;
       width: auto;
-      margin: 0 auto 4px auto;
+      margin: 0 auto 10px auto;
       object-fit: contain;
     }
     .brand-name {
-      font-size: 20px;
-      font-weight: 800;
+      font-size: 13pt;
+      font-weight: 700;
       letter-spacing: 0.05em;
       color: #111827;
-      line-height: 1.15;
+      line-height: 1.25;
       margin: 0;
     }
     .brand-name span {
       color: #ea580c;
     }
     .brand-sub {
-      font-size: 10px;
-      font-style: italic;
+      font-size: 10.5pt;
       color: #475569;
       margin: 2px 0 0 0;
+      line-height: 1.3;
     }
     .report-title {
-      font-size: 13.5px;
+      font-size: 12pt;
       font-weight: 700;
       color: #1e293b;
-      margin: 7px 0 2px 0;
-      line-height: 1.2;
+      margin: 10px 0 4px 0;
+      line-height: 1.25;
     }
     .meta-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 8.5px;
+      font-size: 9pt;
       color: #475569;
-      margin-top: 5px;
-      padding-top: 4px;
+      margin-top: 8px;
+      padding-top: 6px;
       border-top: 1px dashed #e2e8f0;
     }
     th.col-th {
       background-color: #1a1d21;
       color: #ffffff;
+      font-size: 12pt;
       font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.02em;
-      padding: 5px 6px;
+      padding: 7px 8px;
       border: 1px solid #1a1d21;
       border-bottom: 2px solid #f97316;
       vertical-align: middle;
-      word-break: break-word;
+      word-break: normal;
       overflow-wrap: break-word;
     }
     td.col-td {
-      padding: 5px 6px;
-      border: 1px solid #e2e8f0;
+      font-size: 12pt;
+      font-weight: 400;
+      padding: 7px 8px;
+      border: 1px solid #cbd5e1;
       vertical-align: middle;
-      word-break: break-word;
+      word-break: normal;
       overflow-wrap: break-word;
-      line-height: 1.3;
+      line-height: 1.35;
     }
     table.report-table tbody tr:nth-child(even) {
       background-color: #f8fafc;
@@ -513,9 +515,10 @@ export function printHtmlDocument(
     .empty-row {
       text-align: center;
       color: #64748b;
+      font-size: 12pt;
       padding: 18px;
       font-style: italic;
-      border: 1px solid #e2e8f0;
+      border: 1px solid #cbd5e1;
     }
     ${extraStyles}
   </style>
@@ -602,12 +605,6 @@ export function printReport(
     .map((w) => `<col style="width: ${((w / totalWeight) * 100).toFixed(2)}%;" />`)
     .join('')}</colgroup>`;
 
-  // Adapt font size cleanly for portrait density without sacrificing readability
-  const bodyFontSize =
-    columns.length >= 8 ? '8.5px' : columns.length >= 6 ? '9px' : '10px';
-  const headFontSize =
-    columns.length >= 8 ? '8px' : columns.length >= 6 ? '8.5px' : '9.5px';
-
   const alignClass = (kind: ColumnKind) =>
     kind === 'currency' || kind === 'number'
       ? 'align-right'
@@ -640,8 +637,8 @@ export function printReport(
 
   const logoUrl =
     typeof window !== 'undefined'
-      ? `${window.location.origin}/images/boss-logo.png`
-      : '/images/boss-logo.png';
+      ? `${window.location.origin}/images/boss-print-logo.png`
+      : '/images/boss-print-logo.png';
 
   const bodyHtml = `
     <table class="report-table">
@@ -670,8 +667,7 @@ export function printReport(
   printHtmlDocument(
     bodyHtml,
     `${title} (Boss Trading)`,
-    orientation,
-    `th.col-th { font-size: ${headFontSize}; } td.col-td { font-size: ${bodyFontSize}; }`
+    orientation
   );
 }
 
