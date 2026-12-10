@@ -15,6 +15,7 @@ export const metadata: Metadata = {
   description:
     'Centralized Business Inventory, Purchase Orders, Parts In/Out, Fleet & Heavy Equipment Rental Management System.',
   applicationName: 'BOSS TRADING',
+  manifest: '/manifest.webmanifest',
   icons: {
     icon: [
       { url: '/icon.svg', type: 'image/svg+xml' },
