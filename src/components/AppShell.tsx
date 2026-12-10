@@ -111,15 +111,20 @@ export function AppShell({
 
   const sidebarContent = (
     <div className="flex h-full flex-col bg-[#121418] text-slate-200 border-r border-slate-800/80">
-      <div className="flex min-h-[78px] items-center justify-between gap-2 border-b border-slate-700/70 px-4 py-2.5">
+      <div className="flex min-h-[76px] items-center justify-between gap-2 border-b border-slate-700/70 px-3 py-2.5">
         <Link
           href={dashboardHref}
-          className="flex flex-1 items-center justify-center"
+          className="flex min-w-0 flex-1 items-center gap-2"
         >
           <img
             src="/images/boss-logo.png"
+            alt="BossTradingSystem Icon"
+            className="h-11 w-12 shrink-0 object-contain"
+          />
+          <img
+            src="/images/boss-wordmark.png"
             alt="BOSS TRADING - Inventory & Fleet Ops"
-            className="h-14 w-auto max-w-full object-contain sm:h-16"
+            className="h-12 w-auto min-w-0 flex-1 object-contain"
           />
         </Link>
         <button

@@ -19,11 +19,11 @@ import { createClient } from '@/lib/supabase/client';
 
 function BrandLogo() {
   return (
-    <div className="relative h-14 w-auto shrink-0 sm:h-16">
+    <div className="relative h-16 w-24 shrink-0 sm:h-20 sm:w-28">
       <img
         src="/images/boss-logo.png"
-        alt="BOSS TRADING - Inventory & Fleet Ops"
-        className="h-full w-auto object-contain drop-shadow-[0_4px_14px_rgba(0,0,0,0.6)]"
+        alt="BossTradingSystem Official Logo"
+        className="h-full w-full object-contain drop-shadow-[0_4px_14px_rgba(0,0,0,0.6)]"
       />
     </div>
   );
@@ -159,7 +159,7 @@ export default function LoginPage() {
         {/* LEFT SECTION: Branding + Tagline + Bottom Features */}
         <div className="flex flex-col justify-between lg:min-h-[82vh] lg:w-[56%] lg:py-4">
           <div className="pt-2 sm:pt-4">
-            <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-4">
+            <div className="flex items-center gap-3 sm:gap-4">
               <BrandLogo />
               <div>
                 <h1 className="text-3xl font-extrabold italic tracking-tight text-white drop-shadow-md sm:text-5xl">

@@ -714,8 +714,8 @@ export function PurchaseOrdersClient({
                 <div className="flex items-center gap-3">
                   <img
                     src="/images/boss-logo.png"
-                    alt="BOSS TRADING - Inventory & Fleet Ops"
-                    className="h-12 w-auto shrink-0 object-contain"
+                    alt="BossTradingSystem Logo"
+                    className="h-12 w-16 shrink-0 object-contain"
                   />
                   <div>
                     <h3 className="text-xl font-bold text-slate-900">PURCHASE ORDER</h3>
