@@ -39,11 +39,13 @@ export function ReportsClient({ categories }: { categories: Category[] }) {
   const [dateTo, setDateTo] = useState('');
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [columns, setColumns] = useState<ExportColumn[]>([]);
   const [rows, setRows] = useState<Record<string, unknown>[]>([]);
 
   const runReport = useCallback(async () => {
     setLoading(true);
+    setError(null);
     const supabase = createClient();
 
     try {
@@ -285,6 +287,9 @@ export function ReportsClient({ categories }: { categories: Category[] }) {
           }))
         );
       }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load report data.');
+      setRows([]);
     } finally {
       setLoading(false);
     }
@@ -395,7 +400,13 @@ export function ReportsClient({ categories }: { categories: Category[] }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
-              {loading ? (
+              {error ? (
+                <tr>
+                  <td colSpan={Math.max(1, columns.length)} className="px-4 py-8 text-center text-red-600">
+                    {error}
+                  </td>
+                </tr>
+              ) : loading ? (
                 <tr>
                   <td colSpan={Math.max(1, columns.length)} className="px-4 py-8 text-center text-slate-500">
                     Loading report data...

@@ -331,7 +331,7 @@ export function PartsOutClient({
                 <tr>
                   <td colSpan={isAdmin ? 8 : 7} className="px-4 py-10 text-center text-slate-500">
                     <ArrowUpFromLine className="mx-auto mb-2 h-6 w-6 text-slate-400" />
-                    No Parts Out transactions recorded.
+                    No Records Found. Click &ldquo;Add New&rdquo; to issue parts.
                   </td>
                 </tr>
               ) : (

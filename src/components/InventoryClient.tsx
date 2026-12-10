@@ -490,7 +490,7 @@ export function InventoryClient({
                 <tr>
                   <td colSpan={9} className="px-4 py-10 text-center text-slate-500">
                     <Package className="mx-auto mb-2 h-6 w-6 text-slate-400" />
-                    No matching inventory items.
+                    No records found.
                   </td>
                 </tr>
               ) : (

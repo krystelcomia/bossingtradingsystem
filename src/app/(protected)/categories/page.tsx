@@ -7,14 +7,10 @@ export default async function CategoriesPage() {
   const profile = await requireAuth();
   const supabase = await createClient();
 
-  const { data: categories } = await supabase
-    .from('categories')
-    .select('*')
-    .order('name', { ascending: true });
-
-  const { data: items } = await supabase
-    .from('inventory_items')
-    .select('id, category_id, is_archived');
+  const [{ data: categories }, { data: items }] = await Promise.all([
+    supabase.from('categories').select('*').order('name', { ascending: true }),
+    supabase.from('inventory_items').select('id, category_id, is_archived'),
+  ]);
 
   const countMap = new Map<string, number>();
   (items ?? []).forEach((it) => {
