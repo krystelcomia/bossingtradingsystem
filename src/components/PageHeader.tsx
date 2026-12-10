@@ -23,8 +23,8 @@ export function PageHeader({
             <span className="text-slate-500">&bull;</span>
             <span className="text-slate-300">{section}</span>
           </div>
-          <h1 className="mt-0.5 text-2xl font-bold tracking-tight text-white">
-            {titleLead} <span className="text-orange-500">{titleAccent}</span>
+          <h1 className="mt-0.5 inline-block bg-gradient-to-r from-white via-[#fdba74] to-[#f97316] bg-clip-text text-2xl font-bold tracking-tight text-transparent">
+            {titleLead} {titleAccent}
           </h1>
           <p className="mt-0.5 text-xs text-slate-300 sm:text-sm">{subtitle}</p>
         </div>

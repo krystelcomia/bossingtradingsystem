@@ -125,8 +125,8 @@ export default async function DashboardPage() {
               <span className="text-slate-500">&bull;</span>
               <span className="text-slate-300">Live Operations</span>
             </div>
-            <h1 className="mt-0.5 text-2xl font-bold tracking-tight text-white">
-              Operations <span className="text-orange-500">Dashboard</span>
+            <h1 className="mt-0.5 inline-block bg-gradient-to-r from-white via-[#fdba74] to-[#f97316] bg-clip-text text-2xl font-bold tracking-tight text-transparent">
+              Operations Dashboard
             </h1>
             <p className="mt-0.5 text-xs text-slate-300 sm:text-sm">
               Welcome back, <span className="font-semibold text-white">{profile.full_name}</span>. Real-time warehouse stock, purchasing, and fleet overview.
