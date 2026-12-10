@@ -17,6 +17,7 @@ import {
   Printer,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { fetchAllInventoryItems } from '@/lib/supabase/queries';
 import type {
   Category,
   InventoryItem,
@@ -119,15 +120,13 @@ export function InventoryClient({
   }, [items, search, categoryFilter, statusFilter, showArchived, sortField, sortAsc]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const paginated = filtered.slice((page - 1) * pageSize, page * pageSize);
+  const safePage = Math.min(page, totalPages);
+  const paginated = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   const reload = async () => {
     const supabase = createClient();
-    const { data } = await supabase
-      .from('inventory_items')
-      .select('*, category:categories(id, code, name), preferred_supplier:suppliers(id, code, name)')
-      .order('name');
-    setItems((data ?? []) as InventoryItem[]);
+    const all = await fetchAllInventoryItems<InventoryItem>(supabase);
+    setItems(all);
   };
 
   const openCreate = () => {

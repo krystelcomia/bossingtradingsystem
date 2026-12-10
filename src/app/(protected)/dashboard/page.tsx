@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import { requireAuth } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
+import { fetchAllInventoryItems } from '@/lib/supabase/queries';
+import type { InventoryItem } from '@/lib/types';
 import { formatCurrency, formatDate, formatNumber, getStockStatus } from '@/lib/utils';
 import { StatusBadge } from '@/components/StatusBadge';
 
@@ -25,7 +27,7 @@ export default async function DashboardPage() {
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
 
   const [
-    { data: items },
+    items,
     { data: pendingPOs },
     { data: monthTxns },
     { data: vehicles },
@@ -35,7 +37,7 @@ export default async function DashboardPage() {
     { data: recentPartsOut },
     { data: activeRentals },
   ] = await Promise.all([
-    supabase.from('inventory_items').select('*, category:categories(name)').eq('is_archived', false),
+    fetchAllInventoryItems<InventoryItem>(supabase, '*, category:categories(name)', true),
     supabase
       .from('purchase_orders')
       .select('*, supplier:suppliers(name)')

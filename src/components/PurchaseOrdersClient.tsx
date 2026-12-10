@@ -49,6 +49,8 @@ export function PurchaseOrdersClient({
   const [orders, setOrders] = useState<PurchaseOrder[]>(initialOrders);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const [page, setPage] = useState(1);
+  const pageSize = 25;
   const [createOpen, setCreateOpen] = useState(false);
   const [viewOrder, setViewOrder] = useState<PurchaseOrder | null>(null);
   const [saving, setSaving] = useState(false);
@@ -79,6 +81,10 @@ export function PurchaseOrdersClient({
       );
     });
   }, [orders, search, statusFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const paginated = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   const draftSubtotal = useMemo(
     () => lines.reduce((acc, l) => acc + Number(l.quantity_ordered || 0) * Number(l.unit_cost || 0), 0),
@@ -386,7 +392,7 @@ export function PurchaseOrdersClient({
                   </td>
                 </tr>
               ) : (
-                filtered.map((po) => (
+                paginated.map((po) => (
                   <tr key={po.id} className="hover:bg-slate-50">
                     <td className="px-4 py-3 font-mono text-xs font-bold text-slate-900">
                       {po.po_number}
@@ -449,6 +455,31 @@ export function PurchaseOrdersClient({
             </tbody>
           </table>
         </div>
+        {totalPages > 1 && (
+          <div className="no-print flex items-center justify-between border-t border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">
+            <span>
+              Showing {(safePage - 1) * pageSize + 1}–{Math.min(safePage * pageSize, filtered.length)} of {filtered.length} orders
+            </span>
+            <div className="flex gap-1.5">
+              <button
+                type="button"
+                disabled={safePage <= 1}
+                onClick={() => setPage(safePage - 1)}
+                className="rounded border border-slate-300 bg-white px-2.5 py-1 font-medium disabled:opacity-40"
+              >
+                Previous
+              </button>
+              <button
+                type="button"
+                disabled={safePage >= totalPages}
+                onClick={() => setPage(safePage + 1)}
+                className="rounded border border-slate-300 bg-white px-2.5 py-1 font-medium disabled:opacity-40"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Create PO Modal */}

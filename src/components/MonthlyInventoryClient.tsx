@@ -34,6 +34,8 @@ export function MonthlyInventoryClient({
   const [items, setItems] = useState<InventoryItem[]>(initialItems);
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('ALL');
+  const [page, setPage] = useState(1);
+  const pageSize = 25;
   const [loading, setLoading] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; msg: string } | null>(null);
 
@@ -162,6 +164,10 @@ export function MonthlyInventoryClient({
       );
     });
   }, [snapshots, search, categoryFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const paginated = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   const totals = useMemo(() => {
     return filtered.reduce(
@@ -355,7 +361,7 @@ export function MonthlyInventoryClient({
                   </td>
                 </tr>
               ) : (
-                filtered.map((row) => (
+                paginated.map((row) => (
                   <tr key={row.id} className="hover:bg-slate-50">
                     <td className="px-4 py-3 font-mono text-xs font-semibold">{row.item?.item_code}</td>
                     <td className="px-4 py-3 font-medium text-slate-900">{row.item?.name}</td>
@@ -393,6 +399,31 @@ export function MonthlyInventoryClient({
             )}
           </table>
         </div>
+        {totalPages > 1 && (
+          <div className="no-print flex items-center justify-between border-t border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">
+            <span>
+              Showing {(safePage - 1) * pageSize + 1}–{Math.min(safePage * pageSize, filtered.length)} of {filtered.length} items
+            </span>
+            <div className="flex gap-1.5">
+              <button
+                type="button"
+                disabled={safePage <= 1}
+                onClick={() => setPage(safePage - 1)}
+                className="rounded border border-slate-300 bg-white px-2.5 py-1 font-medium disabled:opacity-40"
+              >
+                Previous
+              </button>
+              <button
+                type="button"
+                disabled={safePage >= totalPages}
+                onClick={() => setPage(safePage + 1)}
+                className="rounded border border-slate-300 bg-white px-2.5 py-1 font-medium disabled:opacity-40"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Add Adjustment / Reconciliation Modal */}
