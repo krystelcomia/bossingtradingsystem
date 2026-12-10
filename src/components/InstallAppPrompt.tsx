@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { Download, X, Loader2, CheckCircle2, Smartphone, Monitor } from 'lucide-react';
+import { Download, X, Loader2, CheckCircle2 } from 'lucide-react';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -17,7 +17,6 @@ export function InstallAppPrompt() {
   const [dismissed, setDismissed] = useState(false);
   const [installing, setInstalling] = useState(false);
   const [installedToast, setInstalledToast] = useState(false);
-  const [showGuideModal, setShowGuideModal] = useState(false);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -59,7 +58,6 @@ export function InstallAppPrompt() {
 
     const onAppInstalled = () => {
       setDeferredPrompt(null);
-      setShowGuideModal(false);
       setInstalledToast(true);
     };
 
@@ -94,10 +92,7 @@ export function InstallAppPrompt() {
         ? (window.__bossDeferredPrompt as BeforeInstallPromptEvent | null)
         : null);
 
-    if (!promptEvt) {
-      setShowGuideModal(true);
-      return;
-    }
+    if (!promptEvt) return;
 
     setInstalling(true);
     try {
@@ -111,7 +106,7 @@ export function InstallAppPrompt() {
         setInstalledToast(true);
       }
     } catch {
-      // Keep banner accessible if canceled or errored
+      // Keep prompt accessible if user cancels
     } finally {
       setInstalling(false);
     }
@@ -131,7 +126,7 @@ export function InstallAppPrompt() {
 
   return (
     <>
-      {!dismissed && !installedToast && (
+      {deferredPrompt && !dismissed && !installedToast && (
         <div className="fixed bottom-4 left-4 right-4 z-40 rounded-2xl border border-orange-400/35 bg-gradient-to-br from-[#171b26]/95 via-[#11151e]/95 to-[#0b0e14]/98 p-4 text-white shadow-[0_24px_60px_rgba(0,0,0,0.75),0_0_30px_rgba(249,115,22,0.16)] backdrop-blur-xl sm:bottom-6 sm:left-6 sm:right-auto sm:w-[390px]">
           <div className="flex items-start gap-3.5">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-orange-400/30 bg-black/45 p-1.5 shadow-inner">
@@ -209,65 +204,6 @@ export function InstallAppPrompt() {
           >
             <X className="h-3.5 w-3.5" />
           </button>
-        </div>
-      )}
-
-      {/* Fallback Manual Install Guide Modal (only shown when native prompt is unavailable) */}
-      {showGuideModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md overflow-hidden rounded-2xl border border-orange-400/35 bg-gradient-to-b from-[#1a1f2b] to-[#0f131b] text-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-500/20 text-orange-400">
-                  <Download className="h-4 w-4" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-white">
-                    Install BOSS Trading App
-                  </h3>
-                  <p className="text-[11px] text-slate-400">
-                    Manual browser installation steps
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowGuideModal(false)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="space-y-3 p-5 text-xs leading-relaxed text-slate-300">
-              <div className="rounded-xl border border-white/10 bg-black/30 p-3">
-                <div className="mb-1 flex items-center gap-1.5 font-semibold text-orange-300">
-                  <Monitor className="h-3.5 w-3.5" /> Desktop (Chrome / Edge)
-                </div>
-                <p>
-                  Click the <strong>Install</strong> icon in the right side of the address bar, or open <strong>Menu (&vellip;) &rarr; Cast, save, and share &rarr; Install BOSS TRADING</strong>.
-                </p>
-              </div>
-              <div className="rounded-xl border border-white/10 bg-black/30 p-3">
-                <div className="mb-1 flex items-center gap-1.5 font-semibold text-orange-300">
-                  <Smartphone className="h-3.5 w-3.5" /> Mobile (iOS Safari / Android)
-                </div>
-                <p>
-                  On <strong>iPhone/iPad Safari</strong>, tap <strong>Share</strong> and choose <strong>Add to Home Screen</strong>. On <strong>Android Chrome</strong>, tap <strong>Menu (&vellip;) &rarr; Install app</strong>.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex justify-end border-t border-white/10 bg-black/20 px-5 py-3">
-              <button
-                type="button"
-                onClick={() => setShowGuideModal(false)}
-                className="rounded-lg bg-gradient-to-r from-[#ff7a00] to-[#f25c05] px-4 py-1.5 text-xs font-semibold text-white"
-              >
-                Got it
-              </button>
-            </div>
-          </div>
         </div>
       )}
     </>

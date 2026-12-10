@@ -1,7 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
-const PUBLIC_PATHS = ['/login', '/unauthorized', '/api/health'];
+const PUBLIC_PATHS = ['/login', '/unauthorized', '/api/health', '/manifest.webmanifest', '/manifest.json', '/sw.js'];
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -9,6 +9,9 @@ export async function proxy(request: NextRequest) {
   if (
     pathname.startsWith('/_next') ||
     pathname.startsWith('/favicon.ico') ||
+    pathname === '/manifest.webmanifest' ||
+    pathname === '/manifest.json' ||
+    pathname === '/sw.js' ||
     pathname.match(/\.(svg|png|jpg|jpeg|gif|webp)$/)
   ) {
     return NextResponse.next();
@@ -71,5 +74,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|icon.svg|images/).*)'],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|icon.svg|images/|manifest\\.webmanifest|manifest\\.json|sw\\.js).*)'],
 };
