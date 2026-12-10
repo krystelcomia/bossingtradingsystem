@@ -39,3 +39,15 @@ export function canWrite(role: UserRole): boolean {
 export function isAdmin(role: UserRole): boolean {
   return role === 'admin';
 }
+
+export function getDashboardPathForRole(role: UserRole): string {
+  switch (role) {
+    case 'admin':
+      return '/dashboard';
+    case 'staff':
+      return '/staff/dashboard';
+    case 'viewer':
+    default:
+      return '/viewer/dashboard';
+  }
+}

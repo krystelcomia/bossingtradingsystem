@@ -4,7 +4,7 @@ import { SuppliersClient } from '@/components/SuppliersClient';
 import type { Supplier } from '@/lib/types';
 
 export default async function SuppliersPage() {
-  const profile = await requireAuth();
+  const profile = await requireAuth(['admin', 'viewer']);
   const supabase = await createClient();
 
   const { data } = await supabase

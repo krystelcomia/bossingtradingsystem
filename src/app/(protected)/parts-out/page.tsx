@@ -5,7 +5,7 @@ import { PartsOutClient } from '@/components/PartsOutClient';
 import type { Equipment, InventoryItem, PartsOutRecord, Vehicle } from '@/lib/types';
 
 export default async function PartsOutPage() {
-  const profile = await requireAuth();
+  const profile = await requireAuth(['admin', 'staff']);
   const supabase = await createClient();
 
   const [{ data: records }, items, { data: vehicles }, { data: equipment }] =

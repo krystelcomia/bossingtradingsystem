@@ -77,6 +77,7 @@ export function getStatusBadgeClass(status: string): string {
     case 'Reversed':
     case 'Overdue':
     case 'Unavailable':
+    case 'Suspended':
       return 'bg-red-500/15 text-red-700 border-red-500/30';
     case 'Draft':
     case 'Retired':

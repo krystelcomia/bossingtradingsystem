@@ -9,7 +9,7 @@ export default async function PartsInPage({
 }: {
   searchParams: Promise<{ po_id?: string }>;
 }) {
-  const profile = await requireAuth();
+  const profile = await requireAuth(['admin', 'staff']);
   const sp = await searchParams;
   const supabase = await createClient();
 

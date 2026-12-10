@@ -5,7 +5,7 @@ import { MonthlyInventoryClient } from '@/components/MonthlyInventoryClient';
 import type { Category, InventoryItem, MonthlySnapshot } from '@/lib/types';
 
 export default async function MonthlyInventoryPage() {
-  const profile = await requireAuth();
+  const profile = await requireAuth(['admin', 'viewer']);
   const supabase = await createClient();
 
   const now = new Date();

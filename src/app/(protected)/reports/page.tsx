@@ -4,7 +4,7 @@ import { ReportsClient } from '@/components/ReportsClient';
 import type { Category } from '@/lib/types';
 
 export default async function ReportsPage() {
-  await requireAuth();
+  await requireAuth(['admin', 'viewer']);
   const supabase = await createClient();
 
   const { data: categories } = await supabase

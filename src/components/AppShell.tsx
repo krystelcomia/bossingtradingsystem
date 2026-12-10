@@ -22,51 +22,53 @@ import {
   Building2,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
-import type { UserProfile } from '@/lib/types';
+import type { UserProfile, UserRole } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
 interface NavItem {
   label: string;
   href: string;
   icon: React.ComponentType<{ className?: string }>;
-  adminOnly?: boolean;
+  roles: UserRole[];
 }
 
 const NAV_GROUPS: Array<{ title: string; items: NavItem[] }> = [
   {
     title: 'Overview',
-    items: [{ label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard }],
+    items: [
+      { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, roles: ['admin', 'staff', 'viewer'] },
+    ],
   },
   {
     title: 'Warehouse & Purchasing',
     items: [
-      { label: 'Inventory', href: '/inventory', icon: Package },
-      { label: 'Purchase Orders', href: '/purchase-orders', icon: ShoppingCart },
-      { label: 'Parts In', href: '/parts-in', icon: ArrowDownToLine },
-      { label: 'Parts Out', href: '/parts-out', icon: ArrowUpFromLine },
+      { label: 'Inventory', href: '/inventory', icon: Package, roles: ['admin', 'staff', 'viewer'] },
+      { label: 'Purchase Orders', href: '/purchase-orders', icon: ShoppingCart, roles: ['admin', 'staff', 'viewer'] },
+      { label: 'Parts In', href: '/parts-in', icon: ArrowDownToLine, roles: ['admin', 'staff'] },
+      { label: 'Parts Out', href: '/parts-out', icon: ArrowUpFromLine, roles: ['admin', 'staff'] },
     ],
   },
   {
     title: 'Fleet & Master Data',
     items: [
-      { label: 'Vehicle List', href: '/vehicles', icon: Truck },
-      { label: 'Parts Lists', href: '/parts-list', icon: ClipboardList },
-      { label: 'Categories', href: '/categories', icon: Tags },
-      { label: 'Suppliers', href: '/suppliers', icon: Building2 },
+      { label: 'Vehicle List', href: '/vehicles', icon: Truck, roles: ['admin', 'staff', 'viewer'] },
+      { label: 'Parts Lists', href: '/parts-list', icon: ClipboardList, roles: ['admin', 'staff', 'viewer'] },
+      { label: 'Categories', href: '/categories', icon: Tags, roles: ['admin', 'viewer'] },
+      { label: 'Suppliers', href: '/suppliers', icon: Building2, roles: ['admin', 'viewer'] },
     ],
   },
   {
     title: 'Reporting & Audit',
     items: [
-      { label: 'Monthly Inventory', href: '/monthly-inventory', icon: CalendarRange },
-      { label: 'Reports', href: '/reports', icon: FileBarChart2 },
-      { label: 'Activity Logs', href: '/activity-logs', icon: History },
+      { label: 'Monthly Inventory', href: '/monthly-inventory', icon: CalendarRange, roles: ['admin', 'viewer'] },
+      { label: 'Reports', href: '/reports', icon: FileBarChart2, roles: ['admin', 'viewer'] },
+      { label: 'Activity Logs', href: '/activity-logs', icon: History, roles: ['admin', 'staff'] },
     ],
   },
   {
     title: 'Administration',
     items: [
-      { label: 'Users & Backup', href: '/admin/users', icon: Users, adminOnly: true },
+      { label: 'Users & Backup', href: '/admin/users', icon: Users, roles: ['admin'] },
     ],
   },
 ];
@@ -74,7 +76,7 @@ const NAV_GROUPS: Array<{ title: string; items: NavItem[] }> = [
 const ROLE_LABELS: Record<string, string> = {
   admin: 'Administrator',
   staff: 'Inventory Staff',
-  viewer: 'Management / Viewer',
+  viewer: 'Viewer',
 };
 
 export function AppShell({
@@ -87,6 +89,12 @@ export function AppShell({
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const dashboardHref =
+    profile.role_name === 'admin'
+      ? '/dashboard'
+      : profile.role_name === 'staff'
+      ? '/staff/dashboard'
+      : '/viewer/dashboard';
 
   const handleSignOut = async () => {
     const supabase = createClient();
@@ -98,7 +106,7 @@ export function AppShell({
   const sidebarContent = (
     <div className="flex h-full flex-col bg-[#121418] text-slate-200 border-r border-slate-800/80">
       <div className="flex h-16 items-center justify-between border-b border-slate-700/70 px-4">
-        <Link href="/dashboard" className="flex items-center gap-2.5">
+        <Link href={dashboardHref} className="flex items-center gap-2.5">
           <img
             src="/images/boss-logo.png"
             alt="BossTradingSystem Logo"
@@ -124,8 +132,8 @@ export function AppShell({
 
       <nav className="no-scrollbar flex-1 space-y-5 overflow-y-auto px-3 py-4">
         {NAV_GROUPS.map((group) => {
-          const visibleItems = group.items.filter(
-            (item) => !item.adminOnly || profile.role_name === 'admin'
+          const visibleItems = group.items.filter((item) =>
+            item.roles.includes(profile.role_name)
           );
           if (visibleItems.length === 0) return null;
 
@@ -136,14 +144,19 @@ export function AppShell({
               </div>
               <div className="space-y-0.5">
                 {visibleItems.map((item) => {
+                  const href = item.href === '/dashboard' ? dashboardHref : item.href;
+                  const label =
+                    item.href === '/activity-logs' && profile.role_name === 'staff'
+                      ? 'Activity History'
+                      : item.label;
                   const active =
-                    pathname === item.href ||
-                    (item.href !== '/dashboard' && pathname.startsWith(item.href + '/'));
+                    pathname === href ||
+                    (href !== '/dashboard' && pathname.startsWith(href + '/'));
                   const Icon = item.icon;
                   return (
                     <Link
-                      key={item.href}
-                      href={item.href}
+                      key={href}
+                      href={href}
                       prefetch={true}
                       onClick={() => setMobileOpen(false)}
                       className={cn(
@@ -154,7 +167,7 @@ export function AppShell({
                       )}
                     >
                       <Icon className="h-4 w-4 shrink-0" />
-                      <span>{item.label}</span>
+                      <span>{label}</span>
                     </Link>
                   );
                 })}

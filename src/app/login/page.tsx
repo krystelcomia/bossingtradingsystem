@@ -79,7 +79,25 @@ export default function LoginPage() {
       }
 
       if (data.user) {
-        window.location.assign('/dashboard');
+        const { data: profile } = await supabase
+          .from('user_profiles')
+          .select('role_name, is_active')
+          .eq('id', data.user.id)
+          .single();
+
+        if (!profile || !profile.is_active) {
+          await supabase.auth.signOut();
+          setError('Your account has been suspended or deactivated. Contact an Administrator.');
+          return;
+        }
+
+        const dest =
+          profile.role_name === 'admin'
+            ? '/dashboard'
+            : profile.role_name === 'staff'
+            ? '/staff/dashboard'
+            : '/viewer/dashboard';
+        window.location.assign(dest);
         return;
       }
     } catch (err) {

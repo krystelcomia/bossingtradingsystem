@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import {
   Package,
   Boxes,
@@ -21,6 +22,8 @@ import { StatusBadge } from '@/components/StatusBadge';
 
 export default async function DashboardPage() {
   const profile = await requireAuth();
+  if (profile.role_name === 'staff') redirect('/staff/dashboard');
+  if (profile.role_name === 'viewer') redirect('/viewer/dashboard');
   const supabase = await createClient();
 
   const now = new Date();
@@ -130,22 +133,18 @@ export default async function DashboardPage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {profile.role_name !== 'viewer' && (
-              <>
-                <Link
-                  href="/parts-in"
-                  className="rounded-lg border border-slate-600 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
-                >
-                  + Parts In
-                </Link>
-                <Link
-                  href="/parts-out"
-                  className="rounded-lg bg-gradient-to-r from-orange-500 to-orange-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:from-orange-400 hover:to-orange-500"
-                >
-                  + Parts Out
-                </Link>
-              </>
-            )}
+            <Link
+              href="/parts-in"
+              className="rounded-lg border border-slate-600 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+            >
+              + Parts In
+            </Link>
+            <Link
+              href="/parts-out"
+              className="rounded-lg bg-gradient-to-r from-orange-500 to-orange-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:from-orange-400 hover:to-orange-500"
+            >
+              + Parts Out
+            </Link>
             <Link
               href="/reports"
               className="rounded-lg border border-slate-700 bg-[#111317] px-3.5 py-2 text-xs font-semibold text-slate-200 transition-colors hover:border-orange-500/60 hover:text-white"

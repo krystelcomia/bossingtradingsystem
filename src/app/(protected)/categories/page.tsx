@@ -4,7 +4,7 @@ import { CategoriesClient } from '@/components/CategoriesClient';
 import type { Category } from '@/lib/types';
 
 export default async function CategoriesPage() {
-  const profile = await requireAuth();
+  const profile = await requireAuth(['admin', 'viewer']);
   const supabase = await createClient();
 
   const [{ data: categories }, { data: items }] = await Promise.all([
