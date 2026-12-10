@@ -81,8 +81,29 @@ export async function generateBossReply(
     .find((h) => h.role === 'user')?.content.toLowerCase() ?? '';
 
   const isFollowUp =
-    q.length < 40 &&
-    includesAny(q, ['more', 'detail', 'those', 'them', 'list', 'show all', 'what about', 'explain', 'summarize that']);
+    q.length < 55 &&
+    includesAny(q, [
+      'more',
+      'detail',
+      'those',
+      'them',
+      'they',
+      'their',
+      'that role',
+      'list',
+      'show all',
+      'what about',
+      'explain',
+      'summarize that',
+      'how many',
+      'who are',
+      'active',
+      'restricted',
+      'cannot',
+      "can't",
+      'compare',
+      'difference',
+    ]);
   const effectiveQ = isFollowUp && prevUserTurn ? `${prevUserTurn} ${q}` : q;
 
   // 1. STRICT ROLE-BASED RESTRICTION CHECKS
@@ -160,6 +181,159 @@ export async function generateBossReply(
   const todayStr = new Date().toISOString().slice(0, 10);
   const now = new Date();
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
+
+  // 2.5. ROLE & INVENTORY STAFF QUERIES (Must run BEFORE generic 'inventory' keyword matching)
+  const isRoleComparison =
+    includesAny(effectiveQ, ['difference', 'compare', ' vs ', 'versus']) &&
+    includesAny(effectiveQ, ['staff', 'admin', 'administrator', 'viewer']);
+
+  const isInventoryStaffQuery =
+    includesAny(effectiveQ, [
+      'inventory staff',
+      'staff role',
+      'staff account',
+      'staff member',
+      'staff permission',
+      'staff access',
+      'staff module',
+      'staff responsibilit',
+      'staff restriction',
+    ]) ||
+    (includesAny(effectiveQ, ['staff']) &&
+      includesAny(effectiveQ, [
+        'how many',
+        'count',
+        'who',
+        'role',
+        'permission',
+        'access',
+        'module',
+        'can ',
+        'cannot',
+        "can't",
+        'allowed',
+        'restrict',
+        'responsib',
+        'do',
+      ]));
+
+  if (isRoleComparison || isInventoryStaffQuery) {
+    // A. Comparison between Administrator and Inventory Staff (only when requested)
+    if (isRoleComparison) {
+      return [
+        '### Administrator vs. Inventory Staff',
+        '| Capability | Administrator | Inventory Staff |',
+        '| --- | --- | --- |',
+        '| **Dashboard** | Operations Dashboard (`/dashboard`) | Staff Dashboard (`/staff/dashboard`) |',
+        '| **Inventory & Parts Lists** | Full CRUD + Archive | View items, search, and check stock |',
+        '| **Parts In & Parts Out** | Record & Reverse | Record Parts In & issue Parts Out |',
+        '| **Purchase Orders** | Create, Approve, Cancel, View | View POs & statuses |',
+        '| **Vehicle List & Rentals** | Full CRUD, Rentals & Maintenance | View trucks & heavy equipment |',
+        '| **Categories & Suppliers** | Full CRUD + Archive | Not accessible |',
+        '| **Monthly Inventory & Reports** | Full access + Adjustments | Not accessible |',
+        '| **Activity History** | All system users (`/activity-logs`) | Own recorded activities only |',
+        '| **Users & DB Backup** | Manage accounts, roles, JSON backup/restore | Not accessible |',
+      ].join('\n');
+    }
+
+    // B. Live count / directory of Inventory Staff accounts
+    const asksCountOrList = includesAny(effectiveQ, [
+      'how many',
+      'count',
+      'total',
+      'number of',
+      'who are',
+      'list',
+      'active',
+      'suspended',
+    ]);
+
+    if (asksCountOrList) {
+      if (role !== 'admin') {
+        return [
+          '### Administrator Access Required',
+          `Your account (**${profile.full_name}**, role: **${role === 'staff' ? 'Inventory Staff' : 'Viewer'}**) cannot view employee account counts or user directories. Only an **Administrator** can access **Users & Backup** account records.`,
+        ].join('\n\n');
+      }
+
+      const { data: staffRows, error: staffErr } = await supabase
+        .from('user_profiles')
+        .select('full_name, department, is_active, created_at')
+        .eq('role_name', 'staff')
+        .order('created_at', { ascending: true });
+
+      if (staffErr) {
+        return '### Inventory Staff Accounts\nUnable to verify Inventory Staff account records from the database right now.';
+      }
+
+      const list = staffRows ?? [];
+      const activeCount = list.filter((u) => u.is_active).length;
+      const suspendedCount = list.length - activeCount;
+
+      if (list.length === 0) {
+        return '### Inventory Staff Accounts\nThere are currently **0** Inventory Staff accounts registered in the system.';
+      }
+
+      const tableRows = list.map(
+        (u) =>
+          `| ${u.full_name} | ${u.department || '—'} | ${u.is_active ? 'Active' : 'Suspended'} | ${formatDate(u.created_at)} |`
+      );
+
+      return [
+        '### Inventory Staff Accounts (Live Database)',
+        `- **Total Inventory Staff Accounts:** ${list.length}`,
+        `- **Active:** ${activeCount}`,
+        `- **Suspended:** ${suspendedCount}`,
+        '',
+        '| Name | Department | Status | Created |',
+        '| --- | --- | --- | --- |',
+        ...tableRows,
+      ].join('\n');
+    }
+
+    // C. Inventory Staff Role Responsibilities, Modules, Permissions & Restrictions
+    const { data: roleMeta } = await supabase
+      .from('roles')
+      .select('label, description')
+      .eq('name', 'staff')
+      .maybeSingle();
+
+    const asksRestrictionsOnly =
+      includesAny(q, ['restrict', 'cannot', "can't", 'not allowed', 'blocked']) &&
+      !includesAny(q, ['permission', 'access', 'module', 'responsib', 'can do', 'what is']);
+
+    if (asksRestrictionsOnly) {
+      return [
+        '### Inventory Staff — Access Restrictions',
+        'In the **BOSS TRADING** system, **Inventory Staff** accounts cannot:',
+        '- Access **Users & Backup** (creating, editing, suspending, or deleting employee accounts, or downloading/importing DB backups).',
+        '- Change their own role or elevate permissions.',
+        '- Access **Categories**, **Suppliers**, **Monthly Inventory**, or **Reports Center**.',
+        '- View other employees’ activity logs (Staff only see their own recorded transactions in **Activity History**).',
+        '- Approve or cancel Purchase Orders (Administrator-only).',
+      ].join('\n');
+    }
+
+    return [
+      '### Inventory Staff Role Overview',
+      roleMeta?.description
+        ? `**System Role Description:** ${roleMeta.description}`
+        : '**System Role:** Daily warehouse & inventory operations role.',
+      '',
+      '**Accessible Sidebar Modules:**',
+      '- **Staff Dashboard** (`/staff/dashboard`) — Daily operations, low-stock/out-of-stock alerts, approved PO notifications, and personal activity summary.',
+      '- **Inventory** (`/inventory`) — View stock levels, search items, and check availability.',
+      '- **Purchase Orders** (`/purchase-orders`) — View purchase orders and their current statuses.',
+      '- **Parts In** (`/parts-in`) — Record incoming deliveries and returned parts.',
+      '- **Parts Out** (`/parts-out`) — Issue parts to company trucks, heavy equipment, or maintenance jobs.',
+      '- **Vehicle List** (`/vehicles`) — View registered company trucks and heavy equipment.',
+      '- **Parts Lists** (`/parts-list`) — View registered parts and item details.',
+      '- **Activity History** (`/activity-logs`) — View their own recorded transactions and activities.',
+      '',
+      '**Key Restrictions:**',
+      '- Cannot access **Users & Backup**, **Categories**, **Suppliers**, **Monthly Inventory**, **Reports Center**, or other users’ activity logs.',
+    ].join('\n');
+  }
 
   // 3. SPECIFIC ENTITY SEARCH (item code, PO #, PIN #, POUT #, or item name)
   const explicitTerm = extractSearchTerm(rawQ);
