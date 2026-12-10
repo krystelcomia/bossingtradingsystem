@@ -91,6 +91,7 @@ export function AdminUsersClient({
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; msg: string } | null>(null);
   const [confirmState, setConfirmState] = useState<ConfirmState>(null);
 
+  const [downloadingBackup, setDownloadingBackup] = useState(false);
   const [analyzingBackup, setAnalyzingBackup] = useState(false);
   const [backupPreview, setBackupPreview] = useState<BackupPreview | null>(null);
   const [overwriteConfirmStep, setOverwriteConfirmStep] = useState(false);
@@ -365,6 +366,54 @@ export function AdminUsersClient({
     setImportResult(null);
   };
 
+  const handleDownloadBackup = async () => {
+    if (downloadingBackup) return;
+    setDownloadingBackup(true);
+    setFeedback(null);
+
+    try {
+      const res = await fetch('/api/admin/backup');
+      if (!res.ok) {
+        let errorMsg = 'Failed to generate database backup.';
+        try {
+          const json = await res.json();
+          if (json?.error) errorMsg = json.error;
+        } catch {
+          // Non-JSON error response
+        }
+        throw new Error(errorMsg);
+      }
+
+      const blob = await res.blob();
+      const disposition = res.headers.get('Content-Disposition') ?? '';
+      const match = disposition.match(/filename="([^"]+)"/i);
+      const now = new Date();
+      const fallbackName = `BOSS Trading Database Backup_${now.getFullYear()}-${String(
+        now.getMonth() + 1
+      ).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}.json`;
+      const filename = match?.[1] || fallbackName;
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        msg:
+          err instanceof Error
+            ? err.message
+            : 'Unable to download database backup. Please try again.',
+      });
+    } finally {
+      setDownloadingBackup(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -381,12 +430,19 @@ export function AdminUsersClient({
               onChange={handleBackupFileSelected}
               className="hidden"
             />
-            <a
-              href="/api/admin/backup"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+            <button
+              type="button"
+              disabled={downloadingBackup}
+              onClick={handleDownloadBackup}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <Download className="h-4 w-4" /> Download DB Backup
-            </a>
+              {downloadingBackup ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Download className="h-4 w-4" />
+              )}
+              {downloadingBackup ? 'Downloading...' : 'Download DB Backup'}
+            </button>
             <button
               type="button"
               disabled={analyzingBackup}
