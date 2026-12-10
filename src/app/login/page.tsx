@@ -75,34 +75,42 @@ export default function LoginPage() {
 
       if (signInError) {
         setError(signInError.message);
+        setLoading(false);
         return;
       }
 
-      if (data.user) {
-        const { data: profile } = await supabase
-          .from('user_profiles')
-          .select('role_name, is_active')
-          .eq('id', data.user.id)
-          .single();
-
-        if (!profile || !profile.is_active) {
-          await supabase.auth.signOut();
-          setError('Your account has been suspended or deactivated. Contact an Administrator.');
-          return;
-        }
-
-        const dest =
-          profile.role_name === 'admin'
-            ? '/dashboard'
-            : profile.role_name === 'staff'
-            ? '/staff/dashboard'
-            : '/viewer/dashboard';
-        window.location.assign(dest);
+      if (!data.user) {
+        setError('Unable to sign in. Please check your credentials and try again.');
+        setLoading(false);
         return;
       }
+
+      const { data: profile, error: profileError } = await supabase
+        .from('user_profiles')
+        .select('role_name, is_active')
+        .eq('id', data.user.id)
+        .single();
+
+      if (profileError || !profile || !profile.is_active) {
+        await supabase.auth.signOut();
+        setError(
+          profileError
+            ? 'Unable to verify your account profile. Contact an Administrator.'
+            : 'Your account has been suspended or deactivated. Contact an Administrator.'
+        );
+        setLoading(false);
+        return;
+      }
+
+      const dest =
+        profile.role_name === 'admin'
+          ? '/dashboard'
+          : profile.role_name === 'staff'
+          ? '/staff/dashboard'
+          : '/viewer/dashboard';
+      window.location.assign(dest);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to sign in.');
-    } finally {
       setLoading(false);
     }
   };
