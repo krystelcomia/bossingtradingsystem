@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -24,6 +25,11 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import type { UserProfile, UserRole } from '@/lib/types';
 import { cn } from '@/lib/utils';
+
+const BossChatWidget = dynamic(
+  () => import('./BossChatWidget').then((m) => m.BossChatWidget),
+  { ssr: false }
+);
 
 interface NavItem {
   label: string;
@@ -237,6 +243,7 @@ export function AppShell({
           <div className="mx-auto max-w-7xl">{children}</div>
         </main>
       </div>
+      <BossChatWidget profile={profile} />
     </div>
   );
 }
