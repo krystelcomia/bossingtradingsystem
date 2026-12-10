@@ -417,7 +417,7 @@ export function printHtmlDocument(
   <style>
     @page {
       size: A4 ${orientation};
-      margin: 14mm 15mm 16mm 15mm;
+      margin: 15mm 16mm 17mm 16mm;
       @bottom-left {
         content: "BOSS TRADING — Inventory & Fleet Operations";
         font-family: 'Aptos', 'Arial', sans-serif;
@@ -436,7 +436,7 @@ export function printHtmlDocument(
     }
     body {
       margin: 0;
-      padding: 0;
+      padding: 6px 22px;
       font-family: 'Aptos', 'Arial', sans-serif;
       color: #0f172a;
       background: #ffffff;
@@ -444,8 +444,8 @@ export function printHtmlDocument(
       print-color-adjust: exact;
     }
     table.report-table {
-      width: 100%;
-      margin: 0;
+      width: 96%;
+      margin: 0 auto;
       border-collapse: collapse;
       table-layout: auto;
     }
@@ -457,7 +457,7 @@ export function printHtmlDocument(
       page-break-inside: avoid;
     }
     .doc-header-cell {
-      padding: 0 0 10px 0;
+      padding: 0 0 14px 0;
       border: none;
       background: #ffffff;
       text-align: left;
@@ -466,17 +466,17 @@ export function printHtmlDocument(
     .doc-header-wrap {
       border-top: 3px solid #f97316;
       border-bottom: 1.5px solid #cbd5e1;
-      padding: 10px 0 8px 0;
+      padding: 12px 0 10px 0;
     }
     .logo-wrap {
       text-align: center;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
     }
     .brand-logo {
       display: inline-block;
-      height: 54px;
+      height: 76px;
       width: auto;
-      max-width: 240px;
+      max-width: 300px;
       object-fit: contain;
     }
     .report-title {
@@ -484,7 +484,7 @@ export function printHtmlDocument(
       font-weight: 700;
       color: #111827;
       text-align: left;
-      margin: 0 0 4px 0;
+      margin: 0 0 5px 0;
       line-height: 1.25;
     }
     .meta-row {
@@ -493,7 +493,7 @@ export function printHtmlDocument(
       align-items: center;
       font-size: 9pt;
       color: #475569;
-      margin-top: 4px;
+      margin-top: 5px;
     }
     th.col-th {
       background-color: #1a1d21;
