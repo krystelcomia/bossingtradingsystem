@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import type { UserProfile, UserRole } from '@/lib/types';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { cn } from '@/lib/utils';
 
 const BossChatWidget = dynamic(
@@ -253,67 +254,16 @@ export function AppShell({
       </div>
       <BossChatWidget profile={profile} />
 
-      {/* Sign Out Confirmation Dialog */}
-      {signOutOpen && (
-        <div className="no-print fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-[2px]">
-          <div className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-2xl">
-            <div className="relative flex items-center justify-between gap-3 border-b border-slate-800 bg-gradient-to-r from-[#14171c] via-[#1b1f26] to-[#232830] px-6 py-4 text-white">
-              <div className="absolute inset-y-0 left-0 w-1.5 bg-gradient-to-b from-amber-400 via-orange-500 to-orange-600" />
-              <div className="flex items-center gap-3.5 pl-1">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-amber-400/35 bg-gradient-to-br from-orange-500/25 via-amber-500/15 to-orange-600/25 text-orange-400 shadow-[0_0_18px_rgba(249,115,22,0.2)]">
-                  <LogOut className="h-5 w-5" />
-                </div>
-                <div>
-                  <div className="text-[10px] font-bold uppercase tracking-widest text-amber-400/95">
-                    BOSS TRADING • Session
-                  </div>
-                  <h3 className="bg-gradient-to-r from-white via-[#fdba74] to-[#f97316] bg-clip-text text-lg font-bold tracking-tight text-transparent">
-                    Sign Out
-                  </h3>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSignOutOpen(false)}
-                disabled={signingOut}
-                aria-label="Close sign out confirmation"
-                className="rounded-lg border border-slate-700/80 bg-slate-800/70 p-1.5 text-slate-300 transition hover:border-orange-500/40 hover:bg-slate-700 hover:text-white disabled:opacity-50"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="px-6 py-5">
-              <p className="text-sm font-medium text-slate-800">
-                Are you sure you want to sign out?
-              </p>
-              <p className="mt-1 text-xs text-slate-500">
-                Signed in as <span className="font-semibold text-slate-700">{profile.email}</span>
-              </p>
-            </div>
-
-            <div className="flex items-center justify-end gap-2.5 border-t border-slate-200 bg-slate-50/80 px-6 py-4">
-              <button
-                type="button"
-                onClick={() => setSignOutOpen(false)}
-                disabled={signingOut}
-                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:opacity-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleSignOut}
-                disabled={signingOut}
-                className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-orange-600 to-orange-500 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:from-orange-500 hover:to-amber-500 disabled:opacity-50"
-              >
-                <LogOut className="h-4 w-4" />
-                {signingOut ? 'Signing Out...' : 'Yes, Sign Out'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={signOutOpen}
+        title="Confirm Sign Out"
+        message="Are you sure you want to sign out?"
+        confirmLabel="Yes, Sign Out"
+        variant="primary"
+        loading={signingOut}
+        onConfirm={handleSignOut}
+        onCancel={() => setSignOutOpen(false)}
+      />
     </div>
   );
 }
