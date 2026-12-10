@@ -25,6 +25,7 @@ import {
   FORM_LABEL_CLS,
   FORM_SUBMIT_BTN_CLS,
 } from '@/components/FormModal';
+import { ContainedSelect } from '@/components/ContainedSelect';
 import type {
   AssignmentType,
   Equipment,
@@ -551,48 +552,38 @@ export function PartsOutClient({
                 </div>
                 <div>
                   <label className={FORM_LABEL_CLS}>Assignment Type *</label>
-                  <select
+                  <ContainedSelect
                     value={assignmentType}
-                    onChange={(e) => setAssignmentType(e.target.value as AssignmentType)}
-                    className={FORM_INPUT_CLS}
-                  >
-                    {ASSIGNMENTS.map((a) => (
-                      <option key={a} value={a}>{a}</option>
-                    ))}
-                  </select>
+                    onChange={(val) => setAssignmentType(val as AssignmentType)}
+                    options={ASSIGNMENTS.map((a) => ({ value: a, label: a }))}
+                  />
                 </div>
                 {assignmentType === 'Company Truck' && (
                   <div>
                     <label className={FORM_LABEL_CLS}>Select Truck / Vehicle *</label>
-                    <select
-                      required
+                    <ContainedSelect
                       value={vehicleId}
-                      onChange={(e) => setVehicleId(e.target.value)}
-                      className={FORM_INPUT_CLS}
-                    >
-                      {vehicles.map((v) => (
-                        <option key={v.id} value={v.id}>
-                          {v.asset_code} — {v.name} ({v.plate_number || 'No plate'})
-                        </option>
-                      ))}
-                    </select>
+                      onChange={setVehicleId}
+                      placeholder="Select vehicle..."
+                      options={vehicles.map((v) => ({
+                        value: v.id,
+                        label: `${v.asset_code} — ${v.name} (${v.plate_number || 'No plate'})`,
+                      }))}
+                    />
                   </div>
                 )}
                 {assignmentType === 'Heavy Equipment' && (
                   <div>
                     <label className={FORM_LABEL_CLS}>Select Heavy Equipment *</label>
-                    <select
-                      required
+                    <ContainedSelect
                       value={equipmentId}
-                      onChange={(e) => setEquipmentId(e.target.value)}
-                      className={FORM_INPUT_CLS}
-                    >
-                      {equipment.map((eq) => (
-                        <option key={eq.id} value={eq.id}>
-                          {eq.asset_code} — {eq.name}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={setEquipmentId}
+                      placeholder="Select equipment..."
+                      options={equipment.map((eq) => ({
+                        value: eq.id,
+                        label: `${eq.asset_code} — ${eq.name}`,
+                      }))}
+                    />
                   </div>
                 )}
               </div>
@@ -655,19 +646,18 @@ export function PartsOutClient({
                   return (
                     <div key={idx} className="grid grid-cols-12 items-start gap-2 rounded-lg border border-slate-200/80 bg-white p-2.5">
                       <div className="col-span-12 sm:col-span-6">
-                        <select
+                        <ContainedSelect
+                          compact
                           value={line.item_id}
-                          onChange={(e) =>
-                            setLines(lines.map((l, i) => (i === idx ? { ...l, item_id: e.target.value } : l)))
+                          onChange={(val) =>
+                            setLines(lines.map((l, i) => (i === idx ? { ...l, item_id: val } : l)))
                           }
-                          className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
-                        >
-                          {items.map((it) => (
-                            <option key={it.id} value={it.id}>
-                              {it.item_code} — {it.name} (Avail: {it.quantity_on_hand} {it.unit})
-                            </option>
-                          ))}
-                        </select>
+                          placeholder="Select part..."
+                          options={items.map((it) => ({
+                            value: it.id,
+                            label: `${it.item_code} — ${it.name} (Avail: ${it.quantity_on_hand} ${it.unit})`,
+                          }))}
+                        />
                       </div>
                       <div className="col-span-5 sm:col-span-3">
                         <input
