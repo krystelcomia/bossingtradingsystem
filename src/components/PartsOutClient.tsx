@@ -25,6 +25,7 @@ import { formatDate } from '@/lib/utils';
 import { exportToExcel, exportToPdf } from '@/lib/export';
 import { StatusBadge } from './StatusBadge';
 import { ConfirmDialog } from './ConfirmDialog';
+import { PageHeader } from './PageHeader';
 
 interface OutLine {
   item_id: string;
@@ -200,91 +201,91 @@ export function PartsOutClient({
 
   return (
     <div className="space-y-6">
-      <div className="no-print flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Parts Out (Issued Stock)</h1>
-          <p className="text-sm text-slate-500">
-            Issue parts to company trucks, heavy equipment, or maintenance jobs with automatic stock deduction.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() =>
-              exportToExcel(
-                'parts-out-report',
-                'Parts Out',
-                [
-                  { header: 'Reference #', key: 'reference_no' },
-                  { header: 'Issued Date', key: 'issued_date' },
-                  { header: 'Assignment', key: 'assignment_type' },
-                  { header: 'Requested By', key: 'requested_by' },
-                  { header: 'Purpose', key: 'purpose' },
-                  { header: 'Status', key: 'status' },
-                ],
-                filtered.map((r) => ({
-                  reference_no: r.reference_no,
-                  issued_date: r.issued_date,
-                  assignment_type: r.assignment_type,
-                  requested_by: r.requested_by,
-                  purpose: r.purpose,
-                  status: r.status,
-                }))
-              )
-            }
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            <FileSpreadsheet className="h-4 w-4 text-emerald-700" /> Excel
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              exportToPdf(
-                'parts-out-report',
-                'Parts Out Report',
-                `Total records: ${filtered.length}`,
-                [
-                  { header: 'Reference #', key: 'reference_no' },
-                  { header: 'Issued Date', key: 'issued_date' },
-                  { header: 'Assignment', key: 'assignment_type' },
-                  { header: 'Requested By', key: 'requested_by' },
-                  { header: 'Status', key: 'status' },
-                ],
-                filtered.map((r) => ({
-                  reference_no: r.reference_no,
-                  issued_date: r.issued_date,
-                  assignment_type: r.assignment_type,
-                  requested_by: r.requested_by,
-                  status: r.status,
-                }))
-              )
-            }
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            <FileText className="h-4 w-4 text-red-700" /> PDF
-          </button>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            <Printer className="h-4 w-4" /> Print
-          </button>
-          {canCreate && (
+      <PageHeader
+        section="Warehouse & Purchasing"
+        titleLead="Parts"
+        titleAccent="Out"
+        subtitle="Issue parts to company trucks, heavy equipment, or maintenance jobs with automatic stock deduction."
+        actions={
+          <>
             <button
               type="button"
-              onClick={() => {
-                setIdempotencyKey(crypto.randomUUID());
-                setModalOpen(true);
-              }}
-              className="inline-flex items-center gap-2 rounded-md bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700"
+              onClick={() =>
+                exportToExcel(
+                  'parts-out-report',
+                  'Parts Out',
+                  [
+                    { header: 'Reference #', key: 'reference_no' },
+                    { header: 'Issued Date', key: 'issued_date' },
+                    { header: 'Assignment', key: 'assignment_type' },
+                    { header: 'Requested By', key: 'requested_by' },
+                    { header: 'Purpose', key: 'purpose' },
+                    { header: 'Status', key: 'status' },
+                  ],
+                  filtered.map((r) => ({
+                    reference_no: r.reference_no,
+                    issued_date: r.issued_date,
+                    assignment_type: r.assignment_type,
+                    requested_by: r.requested_by,
+                    purpose: r.purpose,
+                    status: r.status,
+                  }))
+                )
+              }
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
             >
-              <Plus className="h-4 w-4" />
-              Add New
+              <FileSpreadsheet className="h-4 w-4 text-emerald-400" /> Excel
             </button>
-          )}
-        </div>
-      </div>
+            <button
+              type="button"
+              onClick={() =>
+                exportToPdf(
+                  'parts-out-report',
+                  'Parts Out Report',
+                  `Total records: ${filtered.length}`,
+                  [
+                    { header: 'Reference #', key: 'reference_no' },
+                    { header: 'Issued Date', key: 'issued_date' },
+                    { header: 'Assignment', key: 'assignment_type' },
+                    { header: 'Requested By', key: 'requested_by' },
+                    { header: 'Status', key: 'status' },
+                  ],
+                  filtered.map((r) => ({
+                    reference_no: r.reference_no,
+                    issued_date: r.issued_date,
+                    assignment_type: r.assignment_type,
+                    requested_by: r.requested_by,
+                    status: r.status,
+                  }))
+                )
+              }
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+            >
+              <FileText className="h-4 w-4 text-red-400" /> PDF
+            </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+            >
+              <Printer className="h-4 w-4" /> Print
+            </button>
+            {canCreate && (
+              <button
+                type="button"
+                onClick={() => {
+                  setIdempotencyKey(crypto.randomUUID());
+                  setModalOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-orange-500 to-orange-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:from-orange-400 hover:to-orange-500"
+              >
+                <Plus className="h-4 w-4" />
+                Add New
+              </button>
+            )}
+          </>
+        }
+      />
 
       {/* Summary Statistics */}
       <div className="no-print grid grid-cols-2 gap-3 lg:grid-cols-4">

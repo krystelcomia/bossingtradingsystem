@@ -29,6 +29,7 @@ import { formatCurrency, formatDate, formatNumber, getStockStatus } from '@/lib/
 import { exportToExcel, exportToPdf } from '@/lib/export';
 import { StatusBadge } from './StatusBadge';
 import { ConfirmDialog } from './ConfirmDialog';
+import { PageHeader } from './PageHeader';
 
 const UNITS = ['pcs', 'sets', 'liters', 'pails', 'drums', 'boxes', 'meters', 'kg', 'rolls', 'gallons'];
 
@@ -280,101 +281,101 @@ export function InventoryClient({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">
-            {mode === 'inventory' ? 'Inventory Monitoring' : 'Parts Lists (Master Catalog)'}
-          </h1>
-          <p className="text-sm text-slate-500">
-            {mode === 'inventory'
-              ? 'Real-time stock levels, availability status, low-stock alerts, and item ledger.'
-              : 'Master catalog of parts, item codes, units of measurement, minimum stock levels, and preferred suppliers.'}
-          </p>
-        </div>
-        <div className="no-print flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() =>
-              exportToExcel(
-                mode === 'inventory' ? 'inventory-monitoring' : 'parts-masterlist',
-                mode === 'inventory' ? 'Inventory' : 'Parts List',
-                [
-                  { header: 'Item Code', key: 'item_code' },
-                  { header: 'Item Name', key: 'name' },
-                  { header: 'Category', key: 'category' },
-                  { header: 'Unit', key: 'unit' },
-                  { header: 'On Hand', key: 'quantity_on_hand' },
-                  { header: 'Min Stock', key: 'min_stock_level' },
-                  { header: 'Unit Cost', key: 'unit_cost' },
-                  { header: 'Status', key: 'status' },
-                ],
-                filtered.map((i) => ({
-                  item_code: i.item_code,
-                  name: i.name,
-                  category: i.category?.name ?? '',
-                  unit: i.unit,
-                  quantity_on_hand: i.quantity_on_hand,
-                  min_stock_level: i.min_stock_level,
-                  unit_cost: i.unit_cost,
-                  status: getStockStatus(i),
-                }))
-              )
-            }
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            <FileSpreadsheet className="h-4 w-4 text-emerald-700" /> Excel
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              exportToPdf(
-                mode === 'inventory' ? 'inventory-monitoring' : 'parts-masterlist',
-                mode === 'inventory' ? 'Inventory Monitoring Report' : 'Parts Master List',
-                `Total records: ${filtered.length}`,
-                [
-                  { header: 'Item Code', key: 'item_code' },
-                  { header: 'Item Name', key: 'name' },
-                  { header: 'Category', key: 'category' },
-                  { header: 'Unit', key: 'unit' },
-                  { header: 'On Hand', key: 'quantity_on_hand' },
-                  { header: 'Min Stock', key: 'min_stock_level' },
-                  { header: 'Status', key: 'status' },
-                ],
-                filtered.map((i) => ({
-                  item_code: i.item_code,
-                  name: i.name,
-                  category: i.category?.name ?? '',
-                  unit: i.unit,
-                  quantity_on_hand: i.quantity_on_hand,
-                  min_stock_level: i.min_stock_level,
-                  status: getStockStatus(i),
-                })),
-                'landscape'
-              )
-            }
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            <FileText className="h-4 w-4 text-red-700" /> PDF
-          </button>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            <Printer className="h-4 w-4" /> Print
-          </button>
-          {isAdmin && (
+      <PageHeader
+        section={mode === 'inventory' ? 'Warehouse & Purchasing' : 'Fleet & Master Data'}
+        titleLead={mode === 'inventory' ? 'Inventory' : 'Parts'}
+        titleAccent={mode === 'inventory' ? 'Monitoring' : 'Lists'}
+        subtitle={
+          mode === 'inventory'
+            ? 'Real-time stock levels, availability status, low-stock alerts, and item ledger.'
+            : 'Master catalog of parts, item codes, units of measurement, minimum stock levels, and preferred suppliers.'
+        }
+        actions={
+          <>
             <button
               type="button"
-              onClick={openCreate}
-              className="inline-flex items-center gap-2 rounded-md bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700"
+              onClick={() =>
+                exportToExcel(
+                  mode === 'inventory' ? 'inventory-monitoring' : 'parts-masterlist',
+                  mode === 'inventory' ? 'Inventory' : 'Parts List',
+                  [
+                    { header: 'Item Code', key: 'item_code' },
+                    { header: 'Item Name', key: 'name' },
+                    { header: 'Category', key: 'category' },
+                    { header: 'Unit', key: 'unit' },
+                    { header: 'On Hand', key: 'quantity_on_hand' },
+                    { header: 'Min Stock', key: 'min_stock_level' },
+                    { header: 'Unit Cost', key: 'unit_cost' },
+                    { header: 'Status', key: 'status' },
+                  ],
+                  filtered.map((i) => ({
+                    item_code: i.item_code,
+                    name: i.name,
+                    category: i.category?.name ?? '',
+                    unit: i.unit,
+                    quantity_on_hand: i.quantity_on_hand,
+                    min_stock_level: i.min_stock_level,
+                    unit_cost: i.unit_cost,
+                    status: getStockStatus(i),
+                  }))
+                )
+              }
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
             >
-              <Plus className="h-4 w-4" />
-              Add New
+              <FileSpreadsheet className="h-4 w-4 text-emerald-400" /> Excel
             </button>
-          )}
-        </div>
-      </div>
+            <button
+              type="button"
+              onClick={() =>
+                exportToPdf(
+                  mode === 'inventory' ? 'inventory-monitoring' : 'parts-masterlist',
+                  mode === 'inventory' ? 'Inventory Monitoring Report' : 'Parts Master List',
+                  `Total records: ${filtered.length}`,
+                  [
+                    { header: 'Item Code', key: 'item_code' },
+                    { header: 'Item Name', key: 'name' },
+                    { header: 'Category', key: 'category' },
+                    { header: 'Unit', key: 'unit' },
+                    { header: 'On Hand', key: 'quantity_on_hand' },
+                    { header: 'Min Stock', key: 'min_stock_level' },
+                    { header: 'Status', key: 'status' },
+                  ],
+                  filtered.map((i) => ({
+                    item_code: i.item_code,
+                    name: i.name,
+                    category: i.category?.name ?? '',
+                    unit: i.unit,
+                    quantity_on_hand: i.quantity_on_hand,
+                    min_stock_level: i.min_stock_level,
+                    status: getStockStatus(i),
+                  })),
+                  'landscape'
+                )
+              }
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+            >
+              <FileText className="h-4 w-4 text-red-400" /> PDF
+            </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+            >
+              <Printer className="h-4 w-4" /> Print
+            </button>
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={openCreate}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-orange-500 to-orange-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:from-orange-400 hover:to-orange-500"
+              >
+                <Plus className="h-4 w-4" />
+                Add New
+              </button>
+            )}
+          </>
+        }
+      />
 
       {mode === 'inventory' && (
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">

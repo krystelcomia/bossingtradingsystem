@@ -4,6 +4,7 @@ import { useState, useMemo } from 'react';
 import { History, Search } from 'lucide-react';
 import type { ActivityLog } from '@/lib/types';
 import { formatDateTime } from '@/lib/utils';
+import { PageHeader } from './PageHeader';
 
 export function ActivityLogsClient({ initialLogs }: { initialLogs: ActivityLog[] }) {
   const [search, setSearch] = useState('');
@@ -30,12 +31,12 @@ export function ActivityLogsClient({ initialLogs }: { initialLogs: ActivityLog[]
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Activity Logs &amp; Audit Trail</h1>
-        <p className="text-sm text-slate-500">
-          Centralized accountability log for inventory movements, purchase orders, rentals, and user actions.
-        </p>
-      </div>
+      <PageHeader
+        section="Reporting & Audit"
+        titleLead="Activity"
+        titleAccent="Logs"
+        subtitle="Centralized accountability log for inventory movements, purchase orders, rentals, and user actions."
+      />
 
       <div className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white p-4">
         <div className="relative min-w-[220px] flex-1">

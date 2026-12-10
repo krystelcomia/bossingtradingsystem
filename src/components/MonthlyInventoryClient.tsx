@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client';
 import type { Category, InventoryItem, InventoryTransaction, MonthlySnapshot, UserRole } from '@/lib/types';
 import { formatDate, formatNumber } from '@/lib/utils';
 import { exportToExcel, exportToPdf } from '@/lib/export';
+import { PageHeader } from './PageHeader';
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -205,73 +206,73 @@ export function MonthlyInventoryClient({
 
   return (
     <div className="space-y-6">
-      <div className="no-print flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Monthly Inventory</h1>
-          <p className="text-sm text-slate-500">
-            Beginning Inventory + Parts In − Parts Out = Ending Inventory from verified transactions.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() =>
-              exportToExcel(
-                `monthly-inventory-${year}-${month}`,
-                `${MONTHS[month - 1]} ${year}`,
-                exportCols,
-                exportRows
-              )
-            }
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            <FileSpreadsheet className="h-4 w-4 text-emerald-700" /> Excel
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              exportToPdf(
-                `monthly-inventory-${year}-${month}`,
-                'Monthly Inventory Summary',
-                `${MONTHS[month - 1]} ${year}`,
-                exportCols,
-                exportRows
-              )
-            }
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            <FileText className="h-4 w-4 text-red-700" /> PDF
-          </button>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            <Printer className="h-4 w-4" /> Print
-          </button>
-          {canGenerate && (
-            <>
-              <button
-                type="button"
-                onClick={openAdjustment}
-                className="inline-flex items-center gap-1.5 rounded-md bg-orange-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-orange-700"
-              >
-                <Plus className="h-4 w-4" />
-                Add New
-              </button>
-              <button
-                type="button"
-                onClick={handleGenerate}
-                disabled={loading}
-                className="inline-flex items-center gap-1.5 rounded-md bg-orange-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-orange-700 disabled:opacity-50"
-              >
-                <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-                Generate / Refresh Snapshot
-              </button>
-            </>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        section="Reporting & Audit"
+        titleLead="Monthly"
+        titleAccent="Inventory"
+        subtitle="Beginning Inventory + Parts In − Parts Out = Ending Inventory from verified transactions."
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() =>
+                exportToExcel(
+                  `monthly-inventory-${year}-${month}`,
+                  `${MONTHS[month - 1]} ${year}`,
+                  exportCols,
+                  exportRows
+                )
+              }
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+            >
+              <FileSpreadsheet className="h-4 w-4 text-emerald-400" /> Excel
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                exportToPdf(
+                  `monthly-inventory-${year}-${month}`,
+                  'Monthly Inventory Summary',
+                  `${MONTHS[month - 1]} ${year}`,
+                  exportCols,
+                  exportRows
+                )
+              }
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+            >
+              <FileText className="h-4 w-4 text-red-400" /> PDF
+            </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+            >
+              <Printer className="h-4 w-4" /> Print
+            </button>
+            {canGenerate && (
+              <>
+                <button
+                  type="button"
+                  onClick={openAdjustment}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+                >
+                  <Plus className="h-4 w-4 text-orange-400" />
+                  Add New
+                </button>
+                <button
+                  type="button"
+                  onClick={handleGenerate}
+                  disabled={loading}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-orange-500 to-orange-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:from-orange-400 hover:to-orange-500 disabled:opacity-50"
+                >
+                  <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+                  Generate / Refresh Snapshot
+                </button>
+              </>
+            )}
+          </>
+        }
+      />
 
       <div className="no-print grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-xs">

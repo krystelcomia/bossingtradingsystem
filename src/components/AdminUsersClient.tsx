@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client';
 import type { UserProfile, UserRole } from '@/lib/types';
 import { formatDate } from '@/lib/utils';
 import { StatusBadge } from './StatusBadge';
+import { PageHeader } from './PageHeader';
 
 export function AdminUsersClient({
   initialUsers,
@@ -76,29 +77,29 @@ export function AdminUsersClient({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">User Management &amp; Backup</h1>
-          <p className="text-sm text-slate-500">
-            Manage employee accounts, role-based access control, and database JSON backups.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <a
-            href="/api/admin/backup"
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            <Download className="h-4 w-4" /> Download DB Backup
-          </a>
-          <button
-            type="button"
-            onClick={() => setModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-md bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700"
-          >
-            <Plus className="h-4 w-4" /> Add Employee Account
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        section="Administration"
+        titleLead="Users &"
+        titleAccent="Backup"
+        subtitle="Manage employee accounts, role-based access control, and database JSON backups."
+        actions={
+          <>
+            <a
+              href="/api/admin/backup"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+            >
+              <Download className="h-4 w-4" /> Download DB Backup
+            </a>
+            <button
+              type="button"
+              onClick={() => setModalOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-orange-500 to-orange-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:from-orange-400 hover:to-orange-500"
+            >
+              <Plus className="h-4 w-4" /> Add Employee Account
+            </button>
+          </>
+        }
+      />
 
       {feedback && (
         <div

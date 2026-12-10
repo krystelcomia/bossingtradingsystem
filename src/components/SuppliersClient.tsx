@@ -5,6 +5,7 @@ import { Plus, Search, Edit2, Archive, RotateCcw, Building2, X } from 'lucide-re
 import { createClient } from '@/lib/supabase/client';
 import type { Supplier, UserRole } from '@/lib/types';
 import { StatusBadge } from './StatusBadge';
+import { PageHeader } from './PageHeader';
 
 export function SuppliersClient({
   initialSuppliers,
@@ -121,24 +122,24 @@ export function SuppliersClient({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Suppliers</h1>
-          <p className="text-sm text-slate-500">
-            Manage parts vendors, contact details, and preferred suppliers for purchase orders.
-          </p>
-        </div>
-        {canEdit && (
-          <button
-            type="button"
-            onClick={openCreate}
-            className="inline-flex items-center gap-2 rounded-md bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700"
-          >
-            <Plus className="h-4 w-4" />
-            Add New
-          </button>
-        )}
-      </div>
+      <PageHeader
+        section="Fleet & Master Data"
+        titleLead="Parts"
+        titleAccent="Suppliers"
+        subtitle="Manage parts vendors, contact details, and preferred suppliers for purchase orders."
+        actions={
+          canEdit ? (
+            <button
+              type="button"
+              onClick={openCreate}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-orange-500 to-orange-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:from-orange-400 hover:to-orange-500"
+            >
+              <Plus className="h-4 w-4" />
+              Add New
+            </button>
+          ) : undefined
+        }
+      />
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-xs">

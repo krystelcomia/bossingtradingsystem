@@ -22,6 +22,7 @@ import { formatCurrency, formatDate } from '@/lib/utils';
 import { exportToExcel, exportToPdf } from '@/lib/export';
 import { StatusBadge } from './StatusBadge';
 import { ConfirmDialog } from './ConfirmDialog';
+import { PageHeader } from './PageHeader';
 
 interface DraftLine {
   item_id: string;
@@ -256,88 +257,88 @@ export function PurchaseOrdersClient({
 
   return (
     <div className="space-y-6">
-      <div className="no-print flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Purchase Orders</h1>
-          <p className="text-sm text-slate-500">
-            Create, approve, track outstanding orders, and link deliveries to Parts In.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() =>
-              exportToExcel(
-                'purchase-orders',
-                'Purchase Orders',
-                [
-                  { header: 'PO Number', key: 'po_number' },
-                  { header: 'Supplier', key: 'supplier' },
-                  { header: 'Order Date', key: 'order_date' },
-                  { header: 'Expected Delivery', key: 'expected_delivery_date' },
-                  { header: 'Total Amount', key: 'total_amount' },
-                  { header: 'Status', key: 'status' },
-                ],
-                filtered.map((o) => ({
-                  po_number: o.po_number,
-                  supplier: o.supplier?.name ?? '',
-                  order_date: o.order_date,
-                  expected_delivery_date: o.expected_delivery_date ?? '',
-                  total_amount: o.total_amount,
-                  status: o.status,
-                }))
-              )
-            }
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            <FileSpreadsheet className="h-4 w-4 text-emerald-700" /> Excel
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              exportToPdf(
-                'purchase-orders',
-                'Purchase Orders Report',
-                `Total orders: ${filtered.length}`,
-                [
-                  { header: 'PO Number', key: 'po_number' },
-                  { header: 'Supplier', key: 'supplier' },
-                  { header: 'Order Date', key: 'order_date' },
-                  { header: 'Total Amount', key: 'total_amount' },
-                  { header: 'Status', key: 'status' },
-                ],
-                filtered.map((o) => ({
-                  po_number: o.po_number,
-                  supplier: o.supplier?.name ?? '',
-                  order_date: o.order_date,
-                  total_amount: o.total_amount,
-                  status: o.status,
-                }))
-              )
-            }
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            <FileText className="h-4 w-4 text-red-700" /> PDF
-          </button>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            <Printer className="h-4 w-4" /> Print
-          </button>
-          {canCreate && (
+      <PageHeader
+        section="Warehouse & Purchasing"
+        titleLead="Purchase"
+        titleAccent="Orders"
+        subtitle="Create, approve, track outstanding orders, and link deliveries to Parts In."
+        actions={
+          <>
             <button
               type="button"
-              onClick={() => setCreateOpen(true)}
-              className="inline-flex items-center gap-2 rounded-md bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700"
+              onClick={() =>
+                exportToExcel(
+                  'purchase-orders',
+                  'Purchase Orders',
+                  [
+                    { header: 'PO Number', key: 'po_number' },
+                    { header: 'Supplier', key: 'supplier' },
+                    { header: 'Order Date', key: 'order_date' },
+                    { header: 'Expected Delivery', key: 'expected_delivery_date' },
+                    { header: 'Total Amount', key: 'total_amount' },
+                    { header: 'Status', key: 'status' },
+                  ],
+                  filtered.map((o) => ({
+                    po_number: o.po_number,
+                    supplier: o.supplier?.name ?? '',
+                    order_date: o.order_date,
+                    expected_delivery_date: o.expected_delivery_date ?? '',
+                    total_amount: o.total_amount,
+                    status: o.status,
+                  }))
+                )
+              }
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
             >
-              <Plus className="h-4 w-4" />
-              Add New
+              <FileSpreadsheet className="h-4 w-4 text-emerald-400" /> Excel
             </button>
-          )}
-        </div>
-      </div>
+            <button
+              type="button"
+              onClick={() =>
+                exportToPdf(
+                  'purchase-orders',
+                  'Purchase Orders Report',
+                  `Total orders: ${filtered.length}`,
+                  [
+                    { header: 'PO Number', key: 'po_number' },
+                    { header: 'Supplier', key: 'supplier' },
+                    { header: 'Order Date', key: 'order_date' },
+                    { header: 'Total Amount', key: 'total_amount' },
+                    { header: 'Status', key: 'status' },
+                  ],
+                  filtered.map((o) => ({
+                    po_number: o.po_number,
+                    supplier: o.supplier?.name ?? '',
+                    order_date: o.order_date,
+                    total_amount: o.total_amount,
+                    status: o.status,
+                  }))
+                )
+              }
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+            >
+              <FileText className="h-4 w-4 text-red-400" /> PDF
+            </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+            >
+              <Printer className="h-4 w-4" /> Print
+            </button>
+            {canCreate && (
+              <button
+                type="button"
+                onClick={() => setCreateOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-orange-500 to-orange-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:from-orange-400 hover:to-orange-500"
+              >
+                <Plus className="h-4 w-4" />
+                Add New
+              </button>
+            )}
+          </>
+        }
+      />
 
       {/* Summary Statistics */}
       <div className="no-print grid grid-cols-2 gap-3 lg:grid-cols-4">

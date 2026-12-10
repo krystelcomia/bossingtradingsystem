@@ -28,6 +28,7 @@ import type {
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { exportToExcel, exportToPdf } from '@/lib/export';
 import { StatusBadge } from './StatusBadge';
+import { PageHeader } from './PageHeader';
 
 type Tab = 'vehicles' | 'equipment' | 'rentals' | 'maintenance';
 
@@ -336,253 +337,253 @@ export function VehiclesClient({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Vehicle List &amp; Heavy Equipment</h1>
-          <p className="text-sm text-slate-500">
-            Manage company trucks, rentable heavy equipment, customer rentals, and maintenance history.
-          </p>
-        </div>
-        <div className="no-print flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              if (tab === 'vehicles') {
-                exportToExcel(
-                  'company-vehicles',
-                  'Vehicles',
-                  [
-                    { header: 'Asset Code', key: 'asset_code' },
-                    { header: 'Name', key: 'name' },
-                    { header: 'Type', key: 'vehicle_type' },
-                    { header: 'Brand', key: 'brand' },
-                    { header: 'Model', key: 'model' },
-                    { header: 'Plate #', key: 'plate_number' },
-                    { header: 'Status', key: 'status' },
-                  ],
-                  filteredVehicles.map((v) => ({
-                    asset_code: v.asset_code,
-                    name: v.name,
-                    vehicle_type: v.vehicle_type,
-                    brand: v.brand ?? '',
-                    model: v.model ?? '',
-                    plate_number: v.plate_number ?? '',
-                    status: v.status,
-                  }))
-                );
-              } else if (tab === 'equipment') {
-                exportToExcel(
-                  'heavy-equipment',
-                  'Heavy Equipment',
-                  [
-                    { header: 'Asset Code', key: 'asset_code' },
-                    { header: 'Name', key: 'name' },
-                    { header: 'Type', key: 'equipment_type' },
-                    { header: 'Brand', key: 'brand' },
-                    { header: 'Model', key: 'model' },
-                    { header: 'Serial #', key: 'serial_number' },
-                    { header: 'Status', key: 'status' },
-                  ],
-                  filteredEquipment.map((e) => ({
-                    asset_code: e.asset_code,
-                    name: e.name,
-                    equipment_type: e.equipment_type,
-                    brand: e.brand ?? '',
-                    model: e.model ?? '',
-                    serial_number: e.serial_number ?? '',
-                    status: e.status,
-                  }))
-                );
-              } else if (tab === 'rentals') {
-                exportToExcel(
-                  'equipment-rentals',
-                  'Rentals',
-                  [
-                    { header: 'Rental #', key: 'rental_no' },
-                    { header: 'Equipment', key: 'equipment' },
-                    { header: 'Customer', key: 'customer_name' },
-                    { header: 'Start Date', key: 'rental_date' },
-                    { header: 'Expected Return', key: 'expected_return_date' },
-                    { header: 'Status', key: 'status' },
-                  ],
-                  filteredRentals.map((r) => ({
-                    rental_no: r.rental_no,
-                    equipment: r.equipment?.name ?? '',
-                    customer_name: r.customer_name,
-                    rental_date: r.rental_date,
-                    expected_return_date: r.expected_return_date,
-                    status: r.status,
-                  }))
-                );
-              } else {
-                exportToExcel(
-                  'maintenance-records',
-                  'Maintenance',
-                  [
-                    { header: 'Record #', key: 'record_no' },
-                    { header: 'Type', key: 'maintenance_type' },
-                    { header: 'Description', key: 'description' },
-                    { header: 'Start Date', key: 'start_date' },
-                    { header: 'Cost', key: 'cost' },
-                    { header: 'Status', key: 'status' },
-                  ],
-                  filteredMaint.map((m) => ({
-                    record_no: m.record_no,
-                    maintenance_type: m.maintenance_type,
-                    description: m.description,
-                    start_date: m.start_date,
-                    cost: m.cost,
-                    status: m.status,
-                  }))
-                );
-              }
-            }}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            <FileSpreadsheet className="h-4 w-4 text-emerald-700" /> Excel
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              if (tab === 'vehicles') {
-                exportToPdf(
-                  'company-vehicles',
-                  'Company Vehicles & Trucks',
-                  `Total: ${filteredVehicles.length}`,
-                  [
-                    { header: 'Code', key: 'asset_code' },
-                    { header: 'Name', key: 'name' },
-                    { header: 'Type', key: 'vehicle_type' },
-                    { header: 'Plate #', key: 'plate_number' },
-                    { header: 'Status', key: 'status' },
-                  ],
-                  filteredVehicles.map((v) => ({
-                    asset_code: v.asset_code,
-                    name: v.name,
-                    vehicle_type: v.vehicle_type,
-                    plate_number: v.plate_number ?? '',
-                    status: v.status,
-                  }))
-                );
-              } else if (tab === 'equipment') {
-                exportToPdf(
-                  'heavy-equipment',
-                  'Heavy Equipment Fleet',
-                  `Total: ${filteredEquipment.length}`,
-                  [
-                    { header: 'Code', key: 'asset_code' },
-                    { header: 'Name', key: 'name' },
-                    { header: 'Type', key: 'equipment_type' },
-                    { header: 'Serial #', key: 'serial_number' },
-                    { header: 'Status', key: 'status' },
-                  ],
-                  filteredEquipment.map((e) => ({
-                    asset_code: e.asset_code,
-                    name: e.name,
-                    equipment_type: e.equipment_type,
-                    serial_number: e.serial_number ?? '',
-                    status: e.status,
-                  }))
-                );
-              } else if (tab === 'rentals') {
-                exportToPdf(
-                  'equipment-rentals',
-                  'Equipment Rentals',
-                  `Total: ${filteredRentals.length}`,
-                  [
-                    { header: 'Rental #', key: 'rental_no' },
-                    { header: 'Equipment', key: 'equipment' },
-                    { header: 'Customer', key: 'customer_name' },
-                    { header: 'Status', key: 'status' },
-                  ],
-                  filteredRentals.map((r) => ({
-                    rental_no: r.rental_no,
-                    equipment: r.equipment?.name ?? '',
-                    customer_name: r.customer_name,
-                    status: r.status,
-                  }))
-                );
-              } else {
-                exportToPdf(
-                  'maintenance-records',
-                  'Maintenance History',
-                  `Total: ${filteredMaint.length}`,
-                  [
-                    { header: 'Record #', key: 'record_no' },
-                    { header: 'Type', key: 'maintenance_type' },
-                    { header: 'Description', key: 'description' },
-                    { header: 'Status', key: 'status' },
-                  ],
-                  filteredMaint.map((m) => ({
-                    record_no: m.record_no,
-                    maintenance_type: m.maintenance_type,
-                    description: m.description,
-                    status: m.status,
-                  }))
-                );
-              }
-            }}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            <FileText className="h-4 w-4 text-red-700" /> PDF
-          </button>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            <Printer className="h-4 w-4" /> Print
-          </button>
-          {canEdit && (
-            <>
-              {tab === 'vehicles' && (
-                <button
-                  type="button"
-                  onClick={() => setAssetModal('vehicle')}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-orange-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-orange-700"
-                >
-                  <Plus className="h-4 w-4" /> Add New
-                </button>
-              )}
-              {tab === 'equipment' && (
-                <button
-                  type="button"
-                  onClick={() => setAssetModal('equipment')}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-orange-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-orange-700"
-                >
-                  <Plus className="h-4 w-4" /> Add New
-                </button>
-              )}
-              {tab === 'rentals' && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const firstAvail = equipment.find((e) => e.status === 'Available') ?? equipment[0];
-                    setRentalForm((f) => ({
-                      ...f,
-                      equipment_id: firstAvail?.id ?? '',
-                      daily_rate: firstAvail?.daily_rate ?? 0,
-                    }));
-                    setRentalModal(true);
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-orange-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-orange-700"
-                >
-                  <Plus className="h-4 w-4" /> Add New
-                </button>
-              )}
-              {tab === 'maintenance' && (
-                <button
-                  type="button"
-                  onClick={() => setMaintModal(true)}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-orange-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-orange-700"
-                >
-                  <Plus className="h-4 w-4" /> Add New
-                </button>
-              )}
-            </>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        section="Fleet & Master Data"
+        titleLead="Vehicle List &"
+        titleAccent="Heavy Equipment"
+        subtitle="Manage company trucks, rentable heavy equipment, customer rentals, and maintenance history."
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => {
+                if (tab === 'vehicles') {
+                  exportToExcel(
+                    'company-vehicles',
+                    'Vehicles',
+                    [
+                      { header: 'Asset Code', key: 'asset_code' },
+                      { header: 'Name', key: 'name' },
+                      { header: 'Type', key: 'vehicle_type' },
+                      { header: 'Brand', key: 'brand' },
+                      { header: 'Model', key: 'model' },
+                      { header: 'Plate #', key: 'plate_number' },
+                      { header: 'Status', key: 'status' },
+                    ],
+                    filteredVehicles.map((v) => ({
+                      asset_code: v.asset_code,
+                      name: v.name,
+                      vehicle_type: v.vehicle_type,
+                      brand: v.brand ?? '',
+                      model: v.model ?? '',
+                      plate_number: v.plate_number ?? '',
+                      status: v.status,
+                    }))
+                  );
+                } else if (tab === 'equipment') {
+                  exportToExcel(
+                    'heavy-equipment',
+                    'Heavy Equipment',
+                    [
+                      { header: 'Asset Code', key: 'asset_code' },
+                      { header: 'Name', key: 'name' },
+                      { header: 'Type', key: 'equipment_type' },
+                      { header: 'Brand', key: 'brand' },
+                      { header: 'Model', key: 'model' },
+                      { header: 'Serial #', key: 'serial_number' },
+                      { header: 'Status', key: 'status' },
+                    ],
+                    filteredEquipment.map((e) => ({
+                      asset_code: e.asset_code,
+                      name: e.name,
+                      equipment_type: e.equipment_type,
+                      brand: e.brand ?? '',
+                      model: e.model ?? '',
+                      serial_number: e.serial_number ?? '',
+                      status: e.status,
+                    }))
+                  );
+                } else if (tab === 'rentals') {
+                  exportToExcel(
+                    'equipment-rentals',
+                    'Rentals',
+                    [
+                      { header: 'Rental #', key: 'rental_no' },
+                      { header: 'Equipment', key: 'equipment' },
+                      { header: 'Customer', key: 'customer_name' },
+                      { header: 'Start Date', key: 'rental_date' },
+                      { header: 'Expected Return', key: 'expected_return_date' },
+                      { header: 'Status', key: 'status' },
+                    ],
+                    filteredRentals.map((r) => ({
+                      rental_no: r.rental_no,
+                      equipment: r.equipment?.name ?? '',
+                      customer_name: r.customer_name,
+                      rental_date: r.rental_date,
+                      expected_return_date: r.expected_return_date,
+                      status: r.status,
+                    }))
+                  );
+                } else {
+                  exportToExcel(
+                    'maintenance-records',
+                    'Maintenance',
+                    [
+                      { header: 'Record #', key: 'record_no' },
+                      { header: 'Type', key: 'maintenance_type' },
+                      { header: 'Description', key: 'description' },
+                      { header: 'Start Date', key: 'start_date' },
+                      { header: 'Cost', key: 'cost' },
+                      { header: 'Status', key: 'status' },
+                    ],
+                    filteredMaint.map((m) => ({
+                      record_no: m.record_no,
+                      maintenance_type: m.maintenance_type,
+                      description: m.description,
+                      start_date: m.start_date,
+                      cost: m.cost,
+                      status: m.status,
+                    }))
+                  );
+                }
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+            >
+              <FileSpreadsheet className="h-4 w-4 text-emerald-400" /> Excel
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (tab === 'vehicles') {
+                  exportToPdf(
+                    'company-vehicles',
+                    'Company Vehicles & Trucks',
+                    `Total: ${filteredVehicles.length}`,
+                    [
+                      { header: 'Code', key: 'asset_code' },
+                      { header: 'Name', key: 'name' },
+                      { header: 'Type', key: 'vehicle_type' },
+                      { header: 'Plate #', key: 'plate_number' },
+                      { header: 'Status', key: 'status' },
+                    ],
+                    filteredVehicles.map((v) => ({
+                      asset_code: v.asset_code,
+                      name: v.name,
+                      vehicle_type: v.vehicle_type,
+                      plate_number: v.plate_number ?? '',
+                      status: v.status,
+                    }))
+                  );
+                } else if (tab === 'equipment') {
+                  exportToPdf(
+                    'heavy-equipment',
+                    'Heavy Equipment Fleet',
+                    `Total: ${filteredEquipment.length}`,
+                    [
+                      { header: 'Code', key: 'asset_code' },
+                      { header: 'Name', key: 'name' },
+                      { header: 'Type', key: 'equipment_type' },
+                      { header: 'Serial #', key: 'serial_number' },
+                      { header: 'Status', key: 'status' },
+                    ],
+                    filteredEquipment.map((e) => ({
+                      asset_code: e.asset_code,
+                      name: e.name,
+                      equipment_type: e.equipment_type,
+                      serial_number: e.serial_number ?? '',
+                      status: e.status,
+                    }))
+                  );
+                } else if (tab === 'rentals') {
+                  exportToPdf(
+                    'equipment-rentals',
+                    'Equipment Rentals',
+                    `Total: ${filteredRentals.length}`,
+                    [
+                      { header: 'Rental #', key: 'rental_no' },
+                      { header: 'Equipment', key: 'equipment' },
+                      { header: 'Customer', key: 'customer_name' },
+                      { header: 'Status', key: 'status' },
+                    ],
+                    filteredRentals.map((r) => ({
+                      rental_no: r.rental_no,
+                      equipment: r.equipment?.name ?? '',
+                      customer_name: r.customer_name,
+                      status: r.status,
+                    }))
+                  );
+                } else {
+                  exportToPdf(
+                    'maintenance-records',
+                    'Maintenance History',
+                    `Total: ${filteredMaint.length}`,
+                    [
+                      { header: 'Record #', key: 'record_no' },
+                      { header: 'Type', key: 'maintenance_type' },
+                      { header: 'Description', key: 'description' },
+                      { header: 'Status', key: 'status' },
+                    ],
+                    filteredMaint.map((m) => ({
+                      record_no: m.record_no,
+                      maintenance_type: m.maintenance_type,
+                      description: m.description,
+                      status: m.status,
+                    }))
+                  );
+                }
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+            >
+              <FileText className="h-4 w-4 text-red-400" /> PDF
+            </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+            >
+              <Printer className="h-4 w-4" /> Print
+            </button>
+            {canEdit && (
+              <>
+                {tab === 'vehicles' && (
+                  <button
+                    type="button"
+                    onClick={() => setAssetModal('vehicle')}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-orange-500 to-orange-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:from-orange-400 hover:to-orange-500"
+                  >
+                    <Plus className="h-4 w-4" /> Add New
+                  </button>
+                )}
+                {tab === 'equipment' && (
+                  <button
+                    type="button"
+                    onClick={() => setAssetModal('equipment')}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-orange-500 to-orange-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:from-orange-400 hover:to-orange-500"
+                  >
+                    <Plus className="h-4 w-4" /> Add New
+                  </button>
+                )}
+                {tab === 'rentals' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const firstAvail = equipment.find((e) => e.status === 'Available') ?? equipment[0];
+                      setRentalForm((f) => ({
+                        ...f,
+                        equipment_id: firstAvail?.id ?? '',
+                        daily_rate: firstAvail?.daily_rate ?? 0,
+                      }));
+                      setRentalModal(true);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-orange-500 to-orange-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:from-orange-400 hover:to-orange-500"
+                  >
+                    <Plus className="h-4 w-4" /> Add New
+                  </button>
+                )}
+                {tab === 'maintenance' && (
+                  <button
+                    type="button"
+                    onClick={() => setMaintModal(true)}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-orange-500 to-orange-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:from-orange-400 hover:to-orange-500"
+                  >
+                    <Plus className="h-4 w-4" /> Add New
+                  </button>
+                )}
+              </>
+            )}
+          </>
+        }
+      />
 
       <div className="no-print grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-xs">

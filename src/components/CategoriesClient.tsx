@@ -7,6 +7,7 @@ import type { Category, UserRole } from '@/lib/types';
 import { exportToExcel, exportToPdf } from '@/lib/export';
 import { ConfirmDialog } from './ConfirmDialog';
 import { StatusBadge } from './StatusBadge';
+import { PageHeader } from './PageHeader';
 
 export function CategoriesClient({
   initialCategories,
@@ -136,86 +137,86 @@ export function CategoriesClient({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Categories</h1>
-          <p className="text-sm text-slate-500">
-            Organize parts and equipment supplies into standardized inventory categories.
-          </p>
-        </div>
-        <div className="no-print flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() =>
-              exportToExcel(
-                'categories',
-                'Categories',
-                [
-                  { header: 'Code', key: 'code' },
-                  { header: 'Category Name', key: 'name' },
-                  { header: 'Description', key: 'description' },
-                  { header: 'Active Items', key: 'item_count' },
-                  { header: 'Status', key: 'status' },
-                ],
-                filtered.map((c) => ({
-                  code: c.code,
-                  name: c.name,
-                  description: c.description ?? '',
-                  item_count: c.item_count ?? 0,
-                  status: c.is_archived ? 'Archived' : 'Active',
-                }))
-              )
-            }
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            <FileSpreadsheet className="h-4 w-4 text-emerald-700" /> Excel
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              exportToPdf(
-                'categories',
-                'Inventory Categories',
-                `Total categories: ${filtered.length}`,
-                [
-                  { header: 'Code', key: 'code' },
-                  { header: 'Category Name', key: 'name' },
-                  { header: 'Description', key: 'description' },
-                  { header: 'Active Items', key: 'item_count' },
-                  { header: 'Status', key: 'status' },
-                ],
-                filtered.map((c) => ({
-                  code: c.code,
-                  name: c.name,
-                  description: c.description ?? '',
-                  item_count: c.item_count ?? 0,
-                  status: c.is_archived ? 'Archived' : 'Active',
-                }))
-              )
-            }
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            <FileText className="h-4 w-4 text-red-700" /> PDF
-          </button>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            <Printer className="h-4 w-4" /> Print
-          </button>
-          {isAdmin && (
+      <PageHeader
+        section="Fleet & Master Data"
+        titleLead="Inventory"
+        titleAccent="Categories"
+        subtitle="Organize parts and equipment supplies into standardized inventory categories."
+        actions={
+          <>
             <button
               type="button"
-              onClick={openCreate}
-              className="inline-flex items-center gap-2 rounded-md bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700"
+              onClick={() =>
+                exportToExcel(
+                  'categories',
+                  'Categories',
+                  [
+                    { header: 'Code', key: 'code' },
+                    { header: 'Category Name', key: 'name' },
+                    { header: 'Description', key: 'description' },
+                    { header: 'Active Items', key: 'item_count' },
+                    { header: 'Status', key: 'status' },
+                  ],
+                  filtered.map((c) => ({
+                    code: c.code,
+                    name: c.name,
+                    description: c.description ?? '',
+                    item_count: c.item_count ?? 0,
+                    status: c.is_archived ? 'Archived' : 'Active',
+                  }))
+                )
+              }
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
             >
-              <Plus className="h-4 w-4" />
-              Add New
+              <FileSpreadsheet className="h-4 w-4 text-emerald-400" /> Excel
             </button>
-          )}
-        </div>
-      </div>
+            <button
+              type="button"
+              onClick={() =>
+                exportToPdf(
+                  'categories',
+                  'Inventory Categories',
+                  `Total categories: ${filtered.length}`,
+                  [
+                    { header: 'Code', key: 'code' },
+                    { header: 'Category Name', key: 'name' },
+                    { header: 'Description', key: 'description' },
+                    { header: 'Active Items', key: 'item_count' },
+                    { header: 'Status', key: 'status' },
+                  ],
+                  filtered.map((c) => ({
+                    code: c.code,
+                    name: c.name,
+                    description: c.description ?? '',
+                    item_count: c.item_count ?? 0,
+                    status: c.is_archived ? 'Archived' : 'Active',
+                  }))
+                )
+              }
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+            >
+              <FileText className="h-4 w-4 text-red-400" /> PDF
+            </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+            >
+              <Printer className="h-4 w-4" /> Print
+            </button>
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={openCreate}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-orange-500 to-orange-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:from-orange-400 hover:to-orange-500"
+              >
+                <Plus className="h-4 w-4" />
+                Add New
+              </button>
+            )}
+          </>
+        }
+      />
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-xs">

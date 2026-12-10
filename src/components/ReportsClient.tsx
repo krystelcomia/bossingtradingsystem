@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client';
 import type { Category } from '@/lib/types';
 import { formatCurrency, formatDate, getStockStatus } from '@/lib/utils';
 import { exportToExcel, exportToPdf, type ExportColumn } from '@/lib/export';
+import { PageHeader } from './PageHeader';
 
 type ReportType =
   | 'current_inventory'
@@ -309,37 +310,37 @@ export function ReportsClient({ categories }: { categories: Category[] }) {
 
   return (
     <div className="space-y-6">
-      <div className="no-print flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Reports Center</h1>
-          <p className="text-sm text-slate-500">
-            Generate, filter, print, and export operational reports to Excel or PDF.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => exportToExcel(reportType, reportTitle, columns, filteredRows)}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            <FileSpreadsheet className="h-4 w-4 text-emerald-700" /> Export Excel
-          </button>
-          <button
-            type="button"
-            onClick={() => exportToPdf(reportType, reportTitle, 'BossTradingSystem Report', columns, filteredRows)}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            <FileText className="h-4 w-4 text-red-700" /> Export PDF
-          </button>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-md bg-orange-600 px-3 py-2 text-xs font-semibold text-white hover:bg-orange-700"
-          >
-            <Printer className="h-4 w-4" /> Print
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        section="Reporting & Audit"
+        titleLead="Reports"
+        titleAccent="Center"
+        subtitle="Generate, filter, print, and export operational reports to Excel or PDF."
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => exportToExcel(reportType, reportTitle, columns, filteredRows)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+            >
+              <FileSpreadsheet className="h-4 w-4 text-emerald-400" /> Export Excel
+            </button>
+            <button
+              type="button"
+              onClick={() => exportToPdf(reportType, reportTitle, 'BossTradingSystem Report', columns, filteredRows)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+            >
+              <FileText className="h-4 w-4 text-red-400" /> Export PDF
+            </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-orange-500 to-orange-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:from-orange-400 hover:to-orange-500"
+            >
+              <Printer className="h-4 w-4" /> Print
+            </button>
+          </>
+        }
+      />
 
       <div className="no-print grid grid-cols-1 gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-5">
         <div className="sm:col-span-2">
