@@ -17,7 +17,11 @@ export default async function PartsOutPage() {
         )
         .order('created_at', { ascending: false })
         .limit(200),
-      fetchAllInventoryItems<InventoryItem>(supabase, '*, category:categories(name)', true),
+      fetchAllInventoryItems<InventoryItem>(
+        supabase,
+        'id, item_code, name, unit, quantity_on_hand, unit_cost',
+        true
+      ),
       supabase.from('vehicles').select('*').eq('is_archived', false).order('asset_code'),
       supabase.from('equipment').select('*').eq('is_archived', false).order('asset_code'),
     ]);

@@ -24,7 +24,11 @@ export default async function PartsInPage({
       .select('*, supplier:suppliers(id, name), items:purchase_order_items(*, item:inventory_items(id, item_code, name, unit))')
       .in('status', ['Approved', 'Partially Received'])
       .order('created_at', { ascending: false }),
-    fetchAllInventoryItems<InventoryItem>(supabase, '*, category:categories(name)', true),
+    fetchAllInventoryItems<InventoryItem>(
+      supabase,
+      'id, item_code, name, unit, quantity_on_hand, unit_cost',
+      true
+    ),
     supabase.from('suppliers').select('*').eq('is_archived', false).order('name'),
   ]);
 
