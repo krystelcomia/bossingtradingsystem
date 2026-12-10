@@ -51,19 +51,31 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [isStandalone, setIsStandalone] = useState(false);
   const [installDismissed, setInstallDismissed] = useState(false);
   const [installingApp, setInstallingApp] = useState(false);
   const [installSuccess, setInstallSuccess] = useState(false);
+  const [showManualGuide, setShowManualGuide] = useState(false);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     if (window.matchMedia('(display-mode: standalone)').matches) {
+      setIsStandalone(true);
       return;
+    }
+
+    if (window.__bossDeferredPrompt) {
+      setDeferredPrompt(window.__bossDeferredPrompt as BeforeInstallPromptEvent);
     }
 
     const handleBeforeInstall = (e: Event) => {
       e.preventDefault();
       setDeferredPrompt(e as BeforeInstallPromptEvent);
+    };
+
+    const handleGlobalPrompt = (e: Event) => {
+      const detail = (e as CustomEvent<BeforeInstallPromptEvent>).detail;
+      if (detail) setDeferredPrompt(detail);
     };
 
     const handleAppInstalled = () => {
@@ -72,10 +84,14 @@ export default function LoginPage() {
     };
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstall);
+    window.addEventListener('boss:install-available', handleGlobalPrompt);
     window.addEventListener('appinstalled', handleAppInstalled);
+    window.addEventListener('boss:app-installed', handleAppInstalled);
     return () => {
       window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
+      window.removeEventListener('boss:install-available', handleGlobalPrompt);
       window.removeEventListener('appinstalled', handleAppInstalled);
+      window.removeEventListener('boss:app-installed', handleAppInstalled);
     };
   }, []);
 
@@ -240,6 +256,99 @@ export default function LoginPage() {
               </span>
               <div className="h-[2px] flex-1 bg-gradient-to-l from-transparent via-orange-500 to-orange-400" />
             </div>
+
+            {/* PWA Install App Prompt (Left Side below tagline, above bottom features) */}
+            {!isStandalone && !installDismissed && !installSuccess && (
+              <div className="mt-5 max-w-md rounded-2xl border border-orange-400/35 bg-gradient-to-br from-[#171b26]/90 via-[#11151e]/92 to-[#0b0e14]/95 p-4 text-white shadow-[0_20px_50px_rgba(0,0,0,0.65),0_0_28px_rgba(249,115,22,0.14)] backdrop-blur-xl">
+                <div className="flex items-start gap-3.5">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-orange-400/30 bg-black/45 p-1.5 shadow-inner">
+                    <img
+                      src="/images/boss-logo.png"
+                      alt="BOSS Trading App Icon"
+                      className="h-full w-full object-contain"
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="inline-block rounded-md border border-orange-400/30 bg-orange-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-orange-300">
+                        App Available
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setInstallDismissed(true)}
+                        aria-label="Dismiss install prompt"
+                        className="rounded-md p-1 text-slate-400 transition hover:bg-white/10 hover:text-white"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                    <h2 className="mt-1.5 text-sm font-bold tracking-tight text-white sm:text-base">
+                      Install BOSS Trading App
+                    </h2>
+                    <p className="mt-0.5 text-xs leading-relaxed text-slate-300">
+                      Download to your home screen or desktop for fast, app-ready access anytime.
+                    </p>
+
+                    {deferredPrompt ? (
+                      <div className="mt-3 flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={installingApp}
+                          onClick={handleInstallApp}
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#ff7a00] to-[#f25c05] px-4 py-2 text-xs font-semibold text-white shadow-[0_6px_18px_rgba(249,115,22,0.35)] transition hover:from-[#ff8c1a] hover:to-[#ff6b14] disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          {installingApp ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Download className="h-3.5 w-3.5" />
+                          )}
+                          {installingApp ? 'Installing...' : 'Install App'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setInstallDismissed(true)}
+                          className="rounded-lg px-3 py-2 text-xs font-medium text-slate-300 transition hover:bg-white/10 hover:text-white"
+                        >
+                          Later
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="mt-3 space-y-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setShowManualGuide((v) => !v)}
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#ff7a00] to-[#f25c05] px-3.5 py-2 text-xs font-semibold text-white shadow-[0_6px_18px_rgba(249,115,22,0.35)] transition hover:from-[#ff8c1a] hover:to-[#ff6b14]"
+                          >
+                            <Download className="h-3.5 w-3.5" />
+                            {showManualGuide ? 'Hide Install Guide' : 'How to Install App'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setInstallDismissed(true)}
+                            className="rounded-lg px-3 py-2 text-xs font-medium text-slate-300 transition hover:bg-white/10 hover:text-white"
+                          >
+                            Later
+                          </button>
+                        </div>
+                        {showManualGuide && (
+                          <p className="rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-[11px] leading-relaxed text-slate-200">
+                            In Chrome/Edge, click the <strong className="text-orange-300">Install</strong> icon in the address bar or open <strong className="text-orange-300">Menu (&vellip;) &rarr; Install BOSS TRADING</strong>. On iPhone/iPad Safari, tap <strong className="text-orange-300">Share &rarr; Add to Home Screen</strong>.
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {installSuccess && (
+              <div className="mt-5 flex max-w-md items-center gap-2.5 rounded-xl border border-emerald-400/35 bg-emerald-950/85 px-4 py-3 text-xs font-medium text-emerald-200 backdrop-blur-md">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+                <span>BOSS Trading App has been installed on your device.</span>
+              </div>
+            )}
           </div>
 
           {/* Bottom 4 Feature Highlights */}
@@ -369,71 +478,6 @@ export default function LoginPage() {
           </div>
         </div>
       </div>
-
-      {/* Floating PWA Install App Card (bottom-left corner, opposite the login form) */}
-      {deferredPrompt && !installDismissed && !installSuccess && (
-        <div className="fixed bottom-4 left-4 right-4 z-30 rounded-2xl border border-orange-400/40 bg-gradient-to-br from-[#171b26]/95 via-[#11151e]/95 to-[#0b0e14]/98 p-4 text-white shadow-[0_24px_60px_rgba(0,0,0,0.75),0_0_32px_rgba(249,115,22,0.16)] backdrop-blur-xl sm:bottom-6 sm:left-6 sm:right-auto sm:w-[390px]">
-          <div className="flex items-start gap-3.5">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-orange-400/30 bg-black/45 p-1.5 shadow-inner">
-              <img
-                src="/images/boss-logo.png"
-                alt="BOSS Trading App Icon"
-                className="h-full w-full object-contain"
-              />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-start justify-between gap-2">
-                <span className="inline-block rounded-md border border-orange-400/30 bg-orange-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-orange-300">
-                  App Available
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setInstallDismissed(true)}
-                  aria-label="Dismiss install prompt"
-                  className="rounded-md p-1 text-slate-400 transition hover:bg-white/10 hover:text-white"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-              <h2 className="mt-1.5 text-sm font-bold tracking-tight text-white sm:text-base">
-                Install BOSS Trading App
-              </h2>
-              <p className="mt-0.5 text-xs leading-relaxed text-slate-300">
-                Download to your home screen or desktop for fast, app-ready access anytime.
-              </p>
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  disabled={installingApp}
-                  onClick={handleInstallApp}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#ff7a00] to-[#f25c05] px-4 py-2 text-xs font-semibold text-white shadow-[0_6px_18px_rgba(249,115,22,0.35)] transition hover:from-[#ff8c1a] hover:to-[#ff6b14] disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {installingApp ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Download className="h-3.5 w-3.5" />
-                  )}
-                  {installingApp ? 'Installing...' : 'Install App'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setInstallDismissed(true)}
-                  className="rounded-lg px-3 py-2 text-xs font-medium text-slate-300 transition hover:bg-white/10 hover:text-white"
-                >
-                  Later
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {installSuccess && (
-        <div className="fixed bottom-4 left-4 right-4 z-30 flex items-center gap-2.5 rounded-xl border border-emerald-400/35 bg-emerald-950/90 px-4 py-3 text-xs font-medium text-emerald-200 shadow-xl backdrop-blur-md sm:bottom-6 sm:left-6 sm:right-auto sm:max-w-[390px]">
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
-          <span>BOSS Trading App has been installed on your device.</span>
-        </div>
-      )}
     </div>
   );
 }
