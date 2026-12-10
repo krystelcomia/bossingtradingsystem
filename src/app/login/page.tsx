@@ -271,7 +271,7 @@ export default function LoginPage() {
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="Email Address"
                     aria-label="Email Address"
-                    className="w-full rounded-lg border border-white/15 bg-black/35 py-3 pl-10 pr-4 text-sm text-white placeholder-slate-400 transition-colors focus:border-orange-500 focus:bg-black/50 focus:outline-none focus:ring-1 focus:ring-orange-500/50"
+                    className="dark-input w-full rounded-lg border border-white/15 bg-black/35 py-3 pl-10 pr-4 text-sm text-white placeholder-slate-400 transition-colors focus:border-orange-500 focus:bg-black/50 focus:outline-none focus:ring-1 focus:ring-orange-500/50"
                   />
                 </div>
 
@@ -285,7 +285,7 @@ export default function LoginPage() {
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Password"
                     aria-label="Password"
-                    className="w-full rounded-lg border border-white/15 bg-black/35 py-3 pl-10 pr-11 text-sm text-white placeholder-slate-400 transition-colors focus:border-orange-500 focus:bg-black/50 focus:outline-none focus:ring-1 focus:ring-orange-500/50"
+                    className="dark-input w-full rounded-lg border border-white/15 bg-black/35 py-3 pl-10 pr-11 text-sm text-white placeholder-slate-400 transition-colors focus:border-orange-500 focus:bg-black/50 focus:outline-none focus:ring-1 focus:ring-orange-500/50"
                   />
                   <button
                     type="button"
