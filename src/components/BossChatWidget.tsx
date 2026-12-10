@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import {
   HardHat,
   Send,
@@ -181,6 +181,10 @@ export function BossChatWidget({ profile }: { profile: UserProfile }) {
   const [loading, setLoading] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [mascotPos, setMascotPos] = useState<{ x: number; y: number } | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const mascotRef = useRef<HTMLButtonElement>(null);
+  const didDragRef = useRef(false);
 
   const welcomeMessage = useMemo<Message>(
     () => ({
@@ -294,32 +298,127 @@ export function BossChatWidget({ profile }: { profile: UserProfile }) {
     }
   };
 
+  useEffect(() => {
+    const handleResize = () => {
+      setMascotPos((prev) => {
+        if (!prev || !mascotRef.current) return prev;
+        const rect = mascotRef.current.getBoundingClientRect();
+        const maxX = Math.max(8, window.innerWidth - rect.width - 8);
+        const maxY = Math.max(8, window.innerHeight - rect.height - 8);
+        return {
+          x: Math.min(Math.max(8, prev.x), maxX),
+          y: Math.min(Math.max(8, prev.y), maxY),
+        };
+      });
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  const handleMascotPointerDown = useCallback((e: React.PointerEvent<HTMLButtonElement>) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    const btn = mascotRef.current;
+    if (!btn) return;
+
+    const rect = btn.getBoundingClientRect();
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const originX = rect.left;
+    const originY = rect.top;
+    didDragRef.current = false;
+
+    const onMove = (ev: PointerEvent) => {
+      const dx = ev.clientX - startX;
+      const dy = ev.clientY - startY;
+      if (!didDragRef.current && Math.hypot(dx, dy) > 5) {
+        didDragRef.current = true;
+        setIsDragging(true);
+      }
+      if (didDragRef.current) {
+        const maxX = Math.max(8, window.innerWidth - rect.width - 8);
+        const maxY = Math.max(8, window.innerHeight - rect.height - 8);
+        setMascotPos({
+          x: Math.min(Math.max(8, originX + dx), maxX),
+          y: Math.min(Math.max(8, originY + dy), maxY),
+        });
+      }
+    };
+
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+      setIsDragging(false);
+      if (!didDragRef.current) {
+        setOpen(true);
+      }
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+  }, []);
+
+  const labelOnRight = mascotPos !== null && mascotPos.x < 220;
+
   return (
-    <div className="no-print fixed bottom-5 right-5 z-50">
-      {/* Floating Launcher Button */}
+    <>
+      <style jsx>{`
+        @keyframes bossMascotFloat {
+          0%,
+          100% {
+            transform: translateY(0px);
+          }
+          50% {
+            transform: translateY(-6px);
+          }
+        }
+      `}</style>
+
+      {/* Floating Draggable Robot Mascot */}
       {!open && (
         <button
+          ref={mascotRef}
           type="button"
-          onClick={() => setOpen(true)}
-          aria-label="Open BOSS AI Assistant"
-          className="group flex items-center gap-2.5 rounded-full border border-orange-400/50 bg-gradient-to-r from-[#1a1512] via-[#14171c] to-[#111317] px-4 py-2.5 text-white shadow-[0_12px_32px_rgba(0,0,0,0.45),0_0_24px_rgba(249,115,22,0.25)] transition-all hover:scale-[1.03] hover:border-orange-400"
+          onPointerDown={handleMascotPointerDown}
+          aria-label="Ask System Assistance"
+          style={
+            mascotPos
+              ? { left: `${mascotPos.x}px`, top: `${mascotPos.y}px` }
+              : undefined
+          }
+          className={`no-print group fixed z-50 flex touch-none select-none items-center bg-transparent p-0 focus:outline-none ${
+            mascotPos ? '' : 'bottom-4 right-4 sm:bottom-5 sm:right-5'
+          } ${isDragging ? 'cursor-grabbing' : 'cursor-grab hover:cursor-pointer'}`}
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-b from-[#ff8a1e] to-[#ea580c] text-white shadow-sm">
-            <HardHat className="h-4 w-4" />
+          <span
+            className={`pointer-events-none absolute top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border border-amber-400/50 bg-gradient-to-r from-[#181411] via-[#1f1916] to-[#14171c] px-3.5 py-1.5 text-xs font-bold tracking-wide text-white shadow-[0_8px_24px_rgba(0,0,0,0.45),0_0_16px_rgba(249,115,22,0.22)] opacity-0 transition-all duration-200 group-hover:translate-x-0 group-hover:opacity-100 ${
+              labelOnRight
+                ? 'left-full ml-2.5 -translate-x-2'
+                : 'right-full mr-2.5 translate-x-2'
+            }`}
+          >
+            <span className="text-orange-400">Ask</span>{' '}
+            <span className="text-amber-100">System Assistance</span>
           </span>
-          <div className="text-left leading-tight">
-            <div className="flex items-center gap-1 text-xs font-extrabold tracking-wide">
-              <span>BOSS</span>
-              <span className="text-orange-400">AI</span>
-            </div>
-            <div className="text-[10px] text-slate-300">Ask System Assistant</div>
-          </div>
-          <MessageSquare className="ml-1 h-4 w-4 text-orange-400 transition-transform group-hover:translate-x-0.5" />
+
+          <img
+            src="/images/boss-mascot.png"
+            alt="BOSS AI Mascot"
+            draggable={false}
+            style={
+              isDragging
+                ? undefined
+                : { animation: 'bossMascotFloat 3.2s ease-in-out infinite' }
+            }
+            className="h-20 w-20 object-contain drop-shadow-[0_10px_18px_rgba(0,0,0,0.42)] transition-transform duration-200 group-hover:scale-105 sm:h-24 sm:w-24"
+          />
         </button>
       )}
 
       {/* Expanded Chat Panel (matching Login Page Glassmorphic Industrial UI) */}
       {open && (
+        <div className="no-print fixed bottom-5 right-5 z-50">
         <div className="flex h-[580px] max-h-[calc(100vh-36px)] w-[420px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-2xl border border-orange-400/35 bg-gradient-to-b from-[#331e10]/95 via-[#161517]/98 to-[#0e1014] text-white shadow-[0_24px_60px_rgba(0,0,0,0.75),0_0_45px_rgba(249,115,22,0.18)] backdrop-blur-xl">
           {/* Header */}
           <div className="flex items-center justify-between border-b border-white/10 bg-black/30 px-4 py-3">
@@ -480,7 +579,8 @@ export function BossChatWidget({ profile }: { profile: UserProfile }) {
             </p>
           </form>
         </div>
+        </div>
       )}
-    </div>
+    </>
   );
 }
