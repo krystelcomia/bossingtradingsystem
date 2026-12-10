@@ -307,8 +307,8 @@ export function InventoryClient({
               type="button"
               onClick={() =>
                 exportToExcel(
-                  mode === 'inventory' ? 'inventory-monitoring' : 'parts-masterlist',
-                  mode === 'inventory' ? 'Inventory' : 'Parts List',
+                  mode === 'inventory' ? 'Inventory Monitoring' : 'Parts List',
+                  mode === 'inventory' ? 'Inventory Monitoring' : 'Parts List',
                   [
                     { header: 'Item Code', key: 'item_code' },
                     { header: 'Item Name', key: 'name' },
@@ -339,7 +339,7 @@ export function InventoryClient({
               type="button"
               onClick={() =>
                 exportToPdf(
-                  mode === 'inventory' ? 'inventory-monitoring' : 'parts-masterlist',
+                  mode === 'inventory' ? 'Inventory Monitoring' : 'Parts List',
                   mode === 'inventory' ? 'Inventory Monitoring Report' : 'Parts Master List',
                   `Total records: ${filtered.length}`,
                   [

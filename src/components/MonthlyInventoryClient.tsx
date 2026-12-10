@@ -226,7 +226,7 @@ export function MonthlyInventoryClient({
               type="button"
               onClick={() =>
                 exportToExcel(
-                  `monthly-inventory-${year}-${month}`,
+                  `Monthly Inventory - ${MONTHS[month - 1]} ${year}`,
                   `${MONTHS[month - 1]} ${year}`,
                   exportCols,
                   exportRows
@@ -240,7 +240,7 @@ export function MonthlyInventoryClient({
               type="button"
               onClick={() =>
                 exportToPdf(
-                  `monthly-inventory-${year}-${month}`,
+                  `Monthly Inventory - ${MONTHS[month - 1]} ${year}`,
                   'Monthly Inventory Summary',
                   `${MONTHS[month - 1]} ${year}`,
                   exportCols,

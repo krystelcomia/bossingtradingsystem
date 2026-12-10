@@ -157,7 +157,7 @@ export function CategoriesClient({
               type="button"
               onClick={() =>
                 exportToExcel(
-                  'categories',
+                  'Inventory Categories',
                   'Categories',
                   [
                     { header: 'Code', key: 'code' },
@@ -183,7 +183,7 @@ export function CategoriesClient({
               type="button"
               onClick={() =>
                 exportToPdf(
-                  'categories',
+                  'Inventory Categories',
                   'Inventory Categories',
                   `Total categories: ${filtered.length}`,
                   [

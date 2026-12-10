@@ -319,14 +319,14 @@ export function ReportsClient({ categories }: { categories: Category[] }) {
           <>
             <button
               type="button"
-              onClick={() => exportToExcel(reportType, reportTitle, columns, filteredRows)}
+              onClick={() => exportToExcel(reportTitle, reportTitle, columns, filteredRows)}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
             >
               <FileSpreadsheet className="h-4 w-4 text-emerald-400" /> Export Excel
             </button>
             <button
               type="button"
-              onClick={() => exportToPdf(reportType, reportTitle, 'BossTradingSystem Report', columns, filteredRows)}
+              onClick={() => exportToPdf(reportTitle, reportTitle, 'BOSS TRADING Report', columns, filteredRows)}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
             >
               <FileText className="h-4 w-4 text-red-400" /> Export PDF

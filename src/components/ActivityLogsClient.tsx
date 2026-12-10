@@ -1,9 +1,10 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { History, Search } from 'lucide-react';
+import { History, Search, FileSpreadsheet, FileText } from 'lucide-react';
 import type { ActivityLog } from '@/lib/types';
 import { formatDateTime } from '@/lib/utils';
+import { exportToExcel, exportToPdf } from '@/lib/export';
 import { PageHeader } from './PageHeader';
 
 export function ActivityLogsClient({ initialLogs }: { initialLogs: ActivityLog[] }) {
@@ -36,6 +37,67 @@ export function ActivityLogsClient({ initialLogs }: { initialLogs: ActivityLog[]
         titleLead="Activity"
         titleAccent="Logs"
         subtitle="Centralized accountability log for inventory movements, purchase orders, rentals, and user actions."
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() =>
+                exportToExcel(
+                  'Activity History',
+                  'Activity History',
+                  [
+                    { header: 'Date & Time', key: 'created_at' },
+                    { header: 'Module', key: 'module' },
+                    { header: 'Action', key: 'action' },
+                    { header: 'Reference #', key: 'reference_no' },
+                    { header: 'Processed By', key: 'user_name' },
+                    { header: 'Remarks', key: 'remarks' },
+                  ],
+                  filtered.map((l) => ({
+                    created_at: formatDateTime(l.created_at),
+                    module: l.module,
+                    action: l.action,
+                    reference_no: l.reference_no ?? '',
+                    user_name: l.user_name ?? l.user_email ?? '',
+                    remarks: l.remarks ?? '',
+                  }))
+                )
+              }
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+            >
+              <FileSpreadsheet className="h-4 w-4 text-emerald-400" /> Excel
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                exportToPdf(
+                  'Activity History',
+                  'Activity History Report',
+                  `Total records: ${filtered.length}`,
+                  [
+                    { header: 'Date & Time', key: 'created_at' },
+                    { header: 'Module', key: 'module' },
+                    { header: 'Action', key: 'action' },
+                    { header: 'Reference #', key: 'reference_no' },
+                    { header: 'Processed By', key: 'user_name' },
+                    { header: 'Remarks', key: 'remarks' },
+                  ],
+                  filtered.map((l) => ({
+                    created_at: formatDateTime(l.created_at),
+                    module: l.module,
+                    action: l.action,
+                    reference_no: l.reference_no ?? '',
+                    user_name: l.user_name ?? l.user_email ?? '',
+                    remarks: l.remarks ?? '',
+                  }))
+                )
+              }
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+            >
+              <FileText className="h-4 w-4 text-red-400" /> PDF
+            </button>
+          </>
+        }
       />
 
       <div className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white p-4">

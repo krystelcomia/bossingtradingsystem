@@ -242,8 +242,8 @@ export function PartsInClient({
               type="button"
               onClick={() =>
                 exportToExcel(
-                  'parts-in-report',
-                  'Parts In',
+                  'Parts In Records',
+                  'Parts In Records',
                   [
                     { header: 'Reference #', key: 'reference_no' },
                     { header: 'Date Received', key: 'received_date' },
@@ -272,7 +272,7 @@ export function PartsInClient({
               type="button"
               onClick={() =>
                 exportToPdf(
-                  'parts-in-report',
+                  'Parts In Records',
                   'Parts In Report',
                   `Total records: ${filtered.length}`,
                   [

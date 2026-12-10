@@ -358,8 +358,8 @@ export function VehiclesClient({
               onClick={() => {
                 if (tab === 'vehicles') {
                   exportToExcel(
-                    'company-vehicles',
-                    'Vehicles',
+                    'Vehicle List',
+                    'Vehicle List',
                     [
                       { header: 'Asset Code', key: 'asset_code' },
                       { header: 'Name', key: 'name' },
@@ -381,7 +381,7 @@ export function VehiclesClient({
                   );
                 } else if (tab === 'equipment') {
                   exportToExcel(
-                    'heavy-equipment',
+                    'Heavy Equipment',
                     'Heavy Equipment',
                     [
                       { header: 'Asset Code', key: 'asset_code' },
@@ -404,8 +404,8 @@ export function VehiclesClient({
                   );
                 } else if (tab === 'rentals') {
                   exportToExcel(
-                    'equipment-rentals',
-                    'Rentals',
+                    'Equipment Rentals',
+                    'Equipment Rentals',
                     [
                       { header: 'Rental #', key: 'rental_no' },
                       { header: 'Equipment', key: 'equipment' },
@@ -425,8 +425,8 @@ export function VehiclesClient({
                   );
                 } else {
                   exportToExcel(
-                    'maintenance-records',
-                    'Maintenance',
+                    'Maintenance History',
+                    'Maintenance History',
                     [
                       { header: 'Record #', key: 'record_no' },
                       { header: 'Type', key: 'maintenance_type' },
@@ -455,7 +455,7 @@ export function VehiclesClient({
               onClick={() => {
                 if (tab === 'vehicles') {
                   exportToPdf(
-                    'company-vehicles',
+                    'Vehicle List',
                     'Company Vehicles & Trucks',
                     `Total: ${filteredVehicles.length}`,
                     [
@@ -475,7 +475,7 @@ export function VehiclesClient({
                   );
                 } else if (tab === 'equipment') {
                   exportToPdf(
-                    'heavy-equipment',
+                    'Heavy Equipment',
                     'Heavy Equipment Fleet',
                     `Total: ${filteredEquipment.length}`,
                     [
@@ -495,7 +495,7 @@ export function VehiclesClient({
                   );
                 } else if (tab === 'rentals') {
                   exportToPdf(
-                    'equipment-rentals',
+                    'Equipment Rentals',
                     'Equipment Rentals',
                     `Total: ${filteredRentals.length}`,
                     [
@@ -513,7 +513,7 @@ export function VehiclesClient({
                   );
                 } else {
                   exportToPdf(
-                    'maintenance-records',
+                    'Maintenance History',
                     'Maintenance History',
                     `Total: ${filteredMaint.length}`,
                     [

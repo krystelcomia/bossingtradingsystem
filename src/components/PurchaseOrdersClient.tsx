@@ -279,7 +279,7 @@ export function PurchaseOrdersClient({
               type="button"
               onClick={() =>
                 exportToExcel(
-                  'purchase-orders',
+                  'Purchase Orders',
                   'Purchase Orders',
                   [
                     { header: 'PO Number', key: 'po_number' },
@@ -307,7 +307,7 @@ export function PurchaseOrdersClient({
               type="button"
               onClick={() =>
                 exportToPdf(
-                  'purchase-orders',
+                  'Purchase Orders',
                   'Purchase Orders Report',
                   `Total orders: ${filtered.length}`,
                   [
