@@ -12,6 +12,9 @@ import {
   Upload,
   FileSpreadsheet,
   FileText,
+  CheckCircle2,
+  Link2,
+  Boxes,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import type {
@@ -310,19 +313,27 @@ export function PartsInClient({
       {/* Summary Statistics */}
       <div className="no-print grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-xs">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Receipts</div>
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <ArrowDownToLine className="h-3.5 w-3.5 shrink-0" /> Total Receipts
+          </div>
           <div className="mt-1 text-2xl font-bold text-slate-900">{partsInStats.total}</div>
         </div>
         <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/50 p-4 shadow-xs">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-800">Confirmed</div>
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-800">
+            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" /> Confirmed
+          </div>
           <div className="mt-1 text-2xl font-bold text-emerald-900">{partsInStats.confirmed}</div>
         </div>
         <div className="rounded-xl border border-orange-200/80 bg-orange-50/50 p-4 shadow-xs">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-orange-800">PO Linked</div>
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-orange-800">
+            <Link2 className="h-3.5 w-3.5 shrink-0" /> PO Linked
+          </div>
           <div className="mt-1 text-2xl font-bold text-orange-900">{partsInStats.poLinked}</div>
         </div>
         <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-xs">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Units Received</div>
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <Boxes className="h-3.5 w-3.5 shrink-0" /> Units Received
+          </div>
           <div className="mt-1 text-2xl font-bold text-slate-900">+{partsInStats.totalUnits}</div>
         </div>
       </div>

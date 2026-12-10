@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { CalendarRange, RefreshCw, FileSpreadsheet, FileText, Printer, Search, Plus, Eye, X } from 'lucide-react';
+import { CalendarRange, RefreshCw, FileSpreadsheet, FileText, Printer, Search, Plus, Eye, X, ArrowDownToLine, ArrowUpFromLine, Boxes } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import type { Category, InventoryItem, InventoryTransaction, MonthlySnapshot, UserRole } from '@/lib/types';
 import { formatDate, formatNumber } from '@/lib/utils';
@@ -276,19 +276,27 @@ export function MonthlyInventoryClient({
 
       <div className="no-print grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-xs">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Beginning Inventory</div>
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <CalendarRange className="h-3.5 w-3.5 shrink-0" /> Beginning Inventory
+          </div>
           <div className="mt-1 text-2xl font-bold text-slate-900">{formatNumber(totals.beg)}</div>
         </div>
         <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/50 p-4 shadow-xs">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-800">+ Parts In</div>
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-800">
+            <ArrowDownToLine className="h-3.5 w-3.5 shrink-0" /> + Parts In
+          </div>
           <div className="mt-1 text-2xl font-bold text-emerald-900">+{formatNumber(totals.inQty)}</div>
         </div>
         <div className="rounded-xl border border-red-200/80 bg-red-50/50 p-4 shadow-xs">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-red-800">- Parts Out</div>
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-red-800">
+            <ArrowUpFromLine className="h-3.5 w-3.5 shrink-0" /> - Parts Out
+          </div>
           <div className="mt-1 text-2xl font-bold text-red-900">-{formatNumber(totals.outQty)}</div>
         </div>
         <div className="rounded-xl border border-orange-200/80 bg-orange-50/50 p-4 shadow-xs">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-orange-800">Ending Inventory</div>
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-orange-800">
+            <Boxes className="h-3.5 w-3.5 shrink-0" /> Ending Inventory
+          </div>
           <div className="mt-1 text-2xl font-bold text-orange-900">{formatNumber(totals.end)}</div>
         </div>
       </div>

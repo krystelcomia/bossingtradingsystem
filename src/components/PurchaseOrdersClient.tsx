@@ -15,6 +15,8 @@ import {
   X,
   FileSpreadsheet,
   FileText,
+  Clock,
+  PackageCheck,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import type { InventoryItem, PurchaseOrder, PurchaseOrderStatus, Supplier, UserRole } from '@/lib/types';
@@ -343,19 +345,27 @@ export function PurchaseOrdersClient({
       {/* Summary Statistics */}
       <div className="no-print grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-xs">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Purchase Orders</div>
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <ShoppingCart className="h-3.5 w-3.5 shrink-0" /> Total Purchase Orders
+          </div>
           <div className="mt-1 text-2xl font-bold text-slate-900">{poStats.total}</div>
         </div>
         <div className="rounded-xl border border-amber-200/80 bg-amber-50/50 p-4 shadow-xs">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-amber-800">Pending / Draft</div>
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-amber-800">
+            <Clock className="h-3.5 w-3.5 shrink-0" /> Pending / Draft
+          </div>
           <div className="mt-1 text-2xl font-bold text-amber-900">{poStats.pending}</div>
         </div>
         <div className="rounded-xl border border-orange-200/80 bg-orange-50/50 p-4 shadow-xs">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-orange-800">Approved / In Progress</div>
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-orange-800">
+            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" /> Approved / In Progress
+          </div>
           <div className="mt-1 text-2xl font-bold text-orange-900">{poStats.approved}</div>
         </div>
         <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/50 p-4 shadow-xs">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-800">Fully Received</div>
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-800">
+            <PackageCheck className="h-3.5 w-3.5 shrink-0" /> Fully Received
+          </div>
           <div className="mt-1 text-2xl font-bold text-emerald-900">{poStats.received}</div>
         </div>
       </div>

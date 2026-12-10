@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { Plus, Search, Edit2, Archive, RotateCcw, Tags, X, FileSpreadsheet, FileText, Printer } from 'lucide-react';
+import { Plus, Search, Edit2, Archive, RotateCcw, Tags, X, FileSpreadsheet, FileText, Printer, CheckCircle2, Package } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import type { Category, UserRole } from '@/lib/types';
 import { exportToExcel, exportToPdf } from '@/lib/export';
@@ -220,15 +220,21 @@ export function CategoriesClient({
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-xs">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Categories</div>
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <Tags className="h-3.5 w-3.5 shrink-0" /> Total Categories
+          </div>
           <div className="mt-1 text-2xl font-bold text-slate-900">{categories.length}</div>
         </div>
         <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/50 p-4 shadow-xs">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-800">Active Categories</div>
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-800">
+            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" /> Active Categories
+          </div>
           <div className="mt-1 text-2xl font-bold text-emerald-900">{categories.filter((c) => !c.is_archived).length}</div>
         </div>
         <div className="rounded-xl border border-orange-200/80 bg-orange-50/50 p-4 shadow-xs">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-orange-800">Categorized Items</div>
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-orange-800">
+            <Package className="h-3.5 w-3.5 shrink-0" /> Categorized Items
+          </div>
           <div className="mt-1 text-2xl font-bold text-orange-900">
             {categories.reduce((acc, c) => acc + (c.item_count ?? 0), 0)}
           </div>

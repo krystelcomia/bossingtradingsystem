@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { Plus, Search, Edit2, Archive, RotateCcw, Building2, X } from 'lucide-react';
+import { Plus, Search, Edit2, Archive, RotateCcw, Building2, X, CheckCircle2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import type { Supplier, UserRole } from '@/lib/types';
 import { StatusBadge } from './StatusBadge';
@@ -143,15 +143,21 @@ export function SuppliersClient({
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-xs">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Suppliers</div>
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <Building2 className="h-3.5 w-3.5 shrink-0" /> Total Suppliers
+          </div>
           <div className="mt-1 text-2xl font-bold text-slate-900">{suppliers.length}</div>
         </div>
         <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/50 p-4 shadow-xs">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-800">Active Vendors</div>
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-800">
+            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" /> Active Vendors
+          </div>
           <div className="mt-1 text-2xl font-bold text-emerald-900">{suppliers.filter((s) => !s.is_archived).length}</div>
         </div>
         <div className="rounded-xl border border-slate-200/90 bg-slate-50 p-4 shadow-xs">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Archived</div>
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <Archive className="h-3.5 w-3.5 shrink-0" /> Archived
+          </div>
           <div className="mt-1 text-2xl font-bold text-slate-700">{suppliers.filter((s) => s.is_archived).length}</div>
         </div>
       </div>

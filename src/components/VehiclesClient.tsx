@@ -587,21 +587,29 @@ export function VehiclesClient({
 
       <div className="no-print grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-xs">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Company Vehicles</div>
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <Truck className="h-3.5 w-3.5 shrink-0" /> Company Vehicles
+          </div>
           <div className="mt-1 text-2xl font-bold text-slate-900">{vehicles.length}</div>
         </div>
         <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-xs">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Heavy Equipment</div>
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <Tractor className="h-3.5 w-3.5 shrink-0" /> Heavy Equipment
+          </div>
           <div className="mt-1 text-2xl font-bold text-slate-900">{equipment.length}</div>
         </div>
         <div className="rounded-xl border border-orange-200/80 bg-orange-50/50 p-4 shadow-xs">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-orange-800">Active Rentals</div>
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-orange-800">
+            <CalendarCheck className="h-3.5 w-3.5 shrink-0" /> Active Rentals
+          </div>
           <div className="mt-1 text-2xl font-bold text-orange-900">
             {rentals.filter((r) => r.status === 'Active' || r.status === 'Overdue').length}
           </div>
         </div>
         <div className="rounded-xl border border-amber-200/80 bg-amber-50/50 p-4 shadow-xs">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-amber-800">Under Maintenance</div>
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-amber-800">
+            <Wrench className="h-3.5 w-3.5 shrink-0" /> Under Maintenance
+          </div>
           <div className="mt-1 text-2xl font-bold text-amber-900">
             {vehicles.filter((v) => v.status === 'Under Maintenance').length +
               equipment.filter((e) => e.status === 'Under Maintenance').length}

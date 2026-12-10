@@ -15,6 +15,8 @@ import {
   FileSpreadsheet,
   FileText,
   Printer,
+  Boxes,
+  XCircle,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { fetchAllInventoryItems } from '@/lib/supabase/queries';
@@ -380,21 +382,27 @@ export function InventoryClient({
       {mode === 'inventory' && (
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <div className="rounded-lg border border-slate-200 bg-white p-4">
-            <div className="text-xs font-semibold uppercase text-slate-500">Active SKUs</div>
+            <div className="flex items-center gap-1.5 text-xs font-semibold uppercase text-slate-500">
+              <Package className="h-3.5 w-3.5 shrink-0" /> Active SKUs
+            </div>
             <div className="mt-1 text-2xl font-bold text-slate-900">{summary.totalItems}</div>
           </div>
           <div className="rounded-lg border border-slate-200 bg-white p-4">
-            <div className="text-xs font-semibold uppercase text-slate-500">Total Units On Hand</div>
+            <div className="flex items-center gap-1.5 text-xs font-semibold uppercase text-slate-500">
+              <Boxes className="h-3.5 w-3.5 shrink-0" /> Total Units On Hand
+            </div>
             <div className="mt-1 text-2xl font-bold text-slate-900">{formatNumber(summary.totalOnHand)}</div>
           </div>
           <div className="rounded-lg border border-amber-200 bg-amber-50/70 p-4">
             <div className="flex items-center gap-1.5 text-xs font-semibold uppercase text-amber-800">
-              <AlertTriangle className="h-3.5 w-3.5" /> Low Stock Items
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0" /> Low Stock Items
             </div>
             <div className="mt-1 text-2xl font-bold text-amber-900">{summary.lowStock}</div>
           </div>
           <div className="rounded-lg border border-red-200 bg-red-50/70 p-4">
-            <div className="text-xs font-semibold uppercase text-red-800">Out of Stock</div>
+            <div className="flex items-center gap-1.5 text-xs font-semibold uppercase text-red-800">
+              <XCircle className="h-3.5 w-3.5 shrink-0" /> Out of Stock
+            </div>
             <div className="mt-1 text-2xl font-bold text-red-900">{summary.outOfStock}</div>
           </div>
         </div>

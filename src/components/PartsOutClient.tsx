@@ -11,6 +11,9 @@ import {
   X,
   FileSpreadsheet,
   FileText,
+  CheckCircle2,
+  Truck,
+  Boxes,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import type {
@@ -290,19 +293,27 @@ export function PartsOutClient({
       {/* Summary Statistics */}
       <div className="no-print grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-xs">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Releases</div>
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <ArrowUpFromLine className="h-3.5 w-3.5 shrink-0" /> Total Releases
+          </div>
           <div className="mt-1 text-2xl font-bold text-slate-900">{partsOutStats.total}</div>
         </div>
         <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/50 p-4 shadow-xs">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-800">Confirmed</div>
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-800">
+            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" /> Confirmed
+          </div>
           <div className="mt-1 text-2xl font-bold text-emerald-900">{partsOutStats.confirmed}</div>
         </div>
         <div className="rounded-xl border border-orange-200/80 bg-orange-50/50 p-4 shadow-xs">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-orange-800">Fleet Assigned</div>
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-orange-800">
+            <Truck className="h-3.5 w-3.5 shrink-0" /> Fleet Assigned
+          </div>
           <div className="mt-1 text-2xl font-bold text-orange-900">{partsOutStats.fleetAssigned}</div>
         </div>
         <div className="rounded-xl border border-red-200/80 bg-red-50/50 p-4 shadow-xs">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-red-800">Units Issued</div>
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-red-800">
+            <Boxes className="h-3.5 w-3.5 shrink-0" /> Units Issued
+          </div>
           <div className="mt-1 text-2xl font-bold text-red-900">-{partsOutStats.totalUnits}</div>
         </div>
       </div>
