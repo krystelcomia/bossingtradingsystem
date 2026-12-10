@@ -273,6 +273,25 @@ export function MonthlyInventoryClient({
         </div>
       </div>
 
+      <div className="no-print grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-xs">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Beginning Inventory</div>
+          <div className="mt-1 text-2xl font-bold text-slate-900">{formatNumber(totals.beg)}</div>
+        </div>
+        <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/50 p-4 shadow-xs">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-800">+ Parts In</div>
+          <div className="mt-1 text-2xl font-bold text-emerald-900">+{formatNumber(totals.inQty)}</div>
+        </div>
+        <div className="rounded-xl border border-red-200/80 bg-red-50/50 p-4 shadow-xs">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-red-800">- Parts Out</div>
+          <div className="mt-1 text-2xl font-bold text-red-900">-{formatNumber(totals.outQty)}</div>
+        </div>
+        <div className="rounded-xl border border-orange-200/80 bg-orange-50/50 p-4 shadow-xs">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-orange-800">Ending Inventory</div>
+          <div className="mt-1 text-2xl font-bold text-orange-900">{formatNumber(totals.end)}</div>
+        </div>
+      </div>
+
       {feedback && (
         <div
           className={`no-print rounded-md border px-4 py-3 text-sm ${

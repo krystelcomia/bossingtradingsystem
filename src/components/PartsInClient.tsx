@@ -108,6 +108,16 @@ export function PartsInClient({
     );
   }, [records, search]);
 
+  const partsInStats = useMemo(() => {
+    const total = records.length;
+    const confirmed = records.filter((r) => r.status === 'Confirmed').length;
+    const poLinked = records.filter((r) => Boolean(r.po_id)).length;
+    const totalUnits = records
+      .filter((r) => r.status === 'Confirmed')
+      .reduce((acc, r) => acc + (r.items ?? []).reduce((s, it) => s + Number(it.quantity), 0), 0);
+    return { total, confirmed, poLinked, totalUnits };
+  }, [records]);
+
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const safePage = Math.min(page, totalPages);
   const paginated = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
@@ -296,6 +306,26 @@ export function PartsInClient({
         </div>
       </div>
 
+      {/* Summary Statistics */}
+      <div className="no-print grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-xs">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Receipts</div>
+          <div className="mt-1 text-2xl font-bold text-slate-900">{partsInStats.total}</div>
+        </div>
+        <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/50 p-4 shadow-xs">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-800">Confirmed</div>
+          <div className="mt-1 text-2xl font-bold text-emerald-900">{partsInStats.confirmed}</div>
+        </div>
+        <div className="rounded-xl border border-orange-200/80 bg-orange-50/50 p-4 shadow-xs">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-orange-800">PO Linked</div>
+          <div className="mt-1 text-2xl font-bold text-orange-900">{partsInStats.poLinked}</div>
+        </div>
+        <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-xs">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Units Received</div>
+          <div className="mt-1 text-2xl font-bold text-slate-900">+{partsInStats.totalUnits}</div>
+        </div>
+      </div>
+
       {feedback && (
         <div
           className={`no-print rounded-md border px-4 py-3 text-sm ${
@@ -350,9 +380,30 @@ export function PartsInClient({
             <tbody className="divide-y divide-slate-200">
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={isAdmin ? 8 : 7} className="px-4 py-10 text-center text-slate-500">
-                    <ArrowDownToLine className="mx-auto mb-2 h-6 w-6 text-slate-400" />
-                    No Records Found. Click &ldquo;Add New&rdquo; to record incoming parts.
+                  <td colSpan={isAdmin ? 8 : 7} className="px-4 py-14 text-center">
+                    <div className="mx-auto flex max-w-sm flex-col items-center">
+                      <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-50 text-orange-600 ring-8 ring-orange-50/60">
+                        <ArrowDownToLine className="h-7 w-7" />
+                      </div>
+                      <h3 className="text-sm font-bold text-slate-900">No Parts In Records Found</h3>
+                      <p className="mt-1 text-xs text-slate-500">
+                        {records.length === 0
+                          ? 'Record incoming parts from purchase orders, direct purchases, or returns to update inventory.'
+                          : 'Try adjusting your search query.'}
+                      </p>
+                      {canCreate && records.length === 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIdempotencyKey(crypto.randomUUID());
+                            setModalOpen(true);
+                          }}
+                          className="mt-4 inline-flex items-center gap-2 rounded-lg bg-orange-600 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-orange-700"
+                        >
+                          <Plus className="h-4 w-4" /> Add New Parts In
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ) : (

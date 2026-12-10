@@ -217,6 +217,23 @@ export function CategoriesClient({
         </div>
       </div>
 
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-xs">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Categories</div>
+          <div className="mt-1 text-2xl font-bold text-slate-900">{categories.length}</div>
+        </div>
+        <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/50 p-4 shadow-xs">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-800">Active Categories</div>
+          <div className="mt-1 text-2xl font-bold text-emerald-900">{categories.filter((c) => !c.is_archived).length}</div>
+        </div>
+        <div className="rounded-xl border border-orange-200/80 bg-orange-50/50 p-4 shadow-xs">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-orange-800">Categorized Items</div>
+          <div className="mt-1 text-2xl font-bold text-orange-900">
+            {categories.reduce((acc, c) => acc + (c.item_count ?? 0), 0)}
+          </div>
+        </div>
+      </div>
+
       {feedback && (
         <div
           className={`rounded-md border px-4 py-3 text-sm ${
@@ -267,9 +284,27 @@ export function CategoriesClient({
             <tbody className="divide-y divide-slate-200">
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={isAdmin ? 6 : 5} className="px-4 py-10 text-center text-slate-500">
-                    <Tags className="mx-auto mb-2 h-6 w-6 text-slate-400" />
-                    No categories found.
+                  <td colSpan={isAdmin ? 6 : 5} className="px-4 py-14 text-center">
+                    <div className="mx-auto flex max-w-sm flex-col items-center">
+                      <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-50 text-orange-600 ring-8 ring-orange-50/60">
+                        <Tags className="h-7 w-7" />
+                      </div>
+                      <h3 className="text-sm font-bold text-slate-900">No Categories Found</h3>
+                      <p className="mt-1 text-xs text-slate-500">
+                        {categories.length === 0
+                          ? 'Create categories to organize your parts, fluids, filters, and supplies.'
+                          : 'Try adjusting your search query.'}
+                      </p>
+                      {isAdmin && categories.length === 0 && (
+                        <button
+                          type="button"
+                          onClick={openCreate}
+                          className="mt-4 inline-flex items-center gap-2 rounded-lg bg-orange-600 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-orange-700"
+                        >
+                          <Plus className="h-4 w-4" /> Add New Category
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ) : (
