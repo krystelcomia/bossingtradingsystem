@@ -118,7 +118,7 @@ export function ActivityLogsClient({ initialLogs }: { initialLogs: ActivityLog[]
                     user_name: l.user_name ?? l.user_email ?? '',
                     remarks: l.remarks ?? '',
                   })),
-                  'landscape'
+                  'portrait'
                 )
               }
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"

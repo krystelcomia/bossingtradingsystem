@@ -352,7 +352,7 @@ export function PurchaseOrdersClient({
                     total_amount: o.total_amount,
                     status: o.status,
                   })),
-                  'landscape'
+                  'portrait'
                 )
               }
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"

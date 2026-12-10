@@ -560,7 +560,7 @@ export function VehiclesClient({
                       plate_number: v.plate_number ?? '',
                       status: v.status,
                     })),
-                    'landscape'
+                    'portrait'
                   );
                 } else if (tab === 'equipment') {
                   printReport(
@@ -584,7 +584,7 @@ export function VehiclesClient({
                       serial_number: e.serial_number ?? '',
                       status: e.status,
                     })),
-                    'landscape'
+                    'portrait'
                   );
                 } else if (tab === 'rentals') {
                   printReport(
@@ -606,7 +606,7 @@ export function VehiclesClient({
                       expected_return_date: r.expected_return_date,
                       status: r.status,
                     })),
-                    'landscape'
+                    'portrait'
                   );
                 } else {
                   printReport(
@@ -628,7 +628,7 @@ export function VehiclesClient({
                       cost: m.cost,
                       status: m.status,
                     })),
-                    'landscape'
+                    'portrait'
                   );
                 }
               }}

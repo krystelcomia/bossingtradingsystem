@@ -361,7 +361,8 @@ function formatCellForDisplay(val: unknown, kind: ColumnKind): string {
 export function printHtmlDocument(
   bodyHtml: string,
   documentTitle: string,
-  orientation: 'portrait' | 'landscape' = 'portrait'
+  orientation: 'portrait' | 'landscape' = 'portrait',
+  extraStyles = ''
 ) {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
 
@@ -390,7 +391,19 @@ export function printHtmlDocument(
   <style>
     @page {
       size: A4 ${orientation};
-      margin: 12mm;
+      margin: 10mm 11mm 14mm 11mm;
+      @bottom-left {
+        content: "BOSS TRADING — Inventory & Fleet Operations";
+        font-family: 'Inter', 'Aptos', 'Segoe UI', Arial, sans-serif;
+        font-size: 8pt;
+        color: #64748b;
+      }
+      @bottom-right {
+        content: "Page " counter(page) " of " counter(pages);
+        font-family: 'Inter', 'Aptos', 'Segoe UI', Arial, sans-serif;
+        font-size: 8pt;
+        color: #64748b;
+      }
     }
     * {
       box-sizing: border-box;
@@ -404,83 +417,94 @@ export function printHtmlDocument(
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
     }
-    .print-header {
+    table.report-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.report-table thead {
+      display: table-header-group;
+    }
+    table.report-table tbody tr {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .doc-header-cell {
+      padding: 0 0 8px 0;
+      border: none;
+      background: #ffffff;
+      text-align: center;
+      font-weight: normal;
+    }
+    .doc-header-wrap {
       border-top: 3px solid #f97316;
       border-bottom: 1.5px solid #cbd5e1;
-      padding: 10px 0 12px 0;
-      margin-bottom: 14px;
+      padding: 8px 0 8px 0;
+      text-align: center;
     }
-    .brand-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 16px;
+    .brand-logo {
+      display: block;
+      height: 44px;
+      width: auto;
+      margin: 0 auto 4px auto;
+      object-fit: contain;
     }
     .brand-name {
-      font-size: 15px;
+      font-size: 20px;
       font-weight: 800;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.05em;
       color: #111827;
+      line-height: 1.15;
+      margin: 0;
     }
     .brand-name span {
       color: #ea580c;
     }
     .brand-sub {
-      font-size: 10.5px;
+      font-size: 10px;
       font-style: italic;
       color: #475569;
-      margin-top: 1px;
-    }
-    .meta-info {
-      text-align: right;
-      font-size: 9.5px;
-      color: #475569;
-      line-height: 1.45;
+      margin: 2px 0 0 0;
     }
     .report-title {
-      font-size: 19px;
-      font-weight: 800;
-      color: #0f172a;
-      margin: 10px 0 2px 0;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      margin: 7px 0 2px 0;
+      line-height: 1.2;
     }
-    .report-subtitle {
-      font-size: 10.5px;
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 8.5px;
       color: #475569;
-      margin: 0;
+      margin-top: 5px;
+      padding-top: 4px;
+      border-top: 1px dashed #e2e8f0;
     }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 10px;
-    }
-    thead {
-      display: table-header-group;
-    }
-    tr {
-      break-inside: avoid;
-      page-break-inside: avoid;
-    }
-    th {
+    th.col-th {
       background-color: #1a1d21;
       color: #ffffff;
       font-weight: 700;
-      font-size: 9.5px;
       text-transform: uppercase;
-      letter-spacing: 0.03em;
-      padding: 7px 8px;
+      letter-spacing: 0.02em;
+      padding: 5px 6px;
       border: 1px solid #1a1d21;
       border-bottom: 2px solid #f97316;
       vertical-align: middle;
+      word-break: break-word;
+      overflow-wrap: break-word;
     }
-    td {
-      padding: 6px 8px;
+    td.col-td {
+      padding: 5px 6px;
       border: 1px solid #e2e8f0;
       vertical-align: middle;
       word-break: break-word;
-      overflow-wrap: anywhere;
-      line-height: 1.35;
+      overflow-wrap: break-word;
+      line-height: 1.3;
     }
-    tbody tr:nth-child(even) {
+    table.report-table tbody tr:nth-child(even) {
       background-color: #f8fafc;
     }
     .align-left { text-align: left; }
@@ -491,7 +515,9 @@ export function printHtmlDocument(
       color: #64748b;
       padding: 18px;
       font-style: italic;
+      border: 1px solid #e2e8f0;
     }
+    ${extraStyles}
   </style>
 </head>
 <body>
@@ -514,12 +540,38 @@ export function printHtmlDocument(
     return;
   }
 
-  win.onafterprint = cleanup;
-  setTimeout(() => {
+  let printed = false;
+  const triggerPrint = () => {
+    if (printed) return;
+    printed = true;
+    win.onafterprint = cleanup;
     win.focus();
     win.print();
     setTimeout(cleanup, 60000);
-  }, 150);
+  };
+
+  // Wait for logo image inside iframe to finish loading before opening print dialog
+  const imgs = Array.from(doc.images);
+  if (imgs.length === 0) {
+    setTimeout(triggerPrint, 120);
+  } else {
+    let remaining = imgs.length;
+    const onDone = () => {
+      remaining -= 1;
+      if (remaining <= 0) {
+        setTimeout(triggerPrint, 80);
+      }
+    };
+    imgs.forEach((img) => {
+      if (img.complete) {
+        onDone();
+      } else {
+        img.addEventListener('load', onDone, { once: true });
+        img.addEventListener('error', onDone, { once: true });
+      }
+    });
+    setTimeout(triggerPrint, 1500);
+  }
 }
 
 export function printReport(
@@ -527,11 +579,34 @@ export function printReport(
   subtitle: string,
   columns: ExportColumn[],
   rows: Record<string, unknown>[],
-  orientation?: 'portrait' | 'landscape'
+  orientation: 'portrait' | 'landscape' = 'portrait'
 ) {
-  const resolvedOrientation =
-    orientation ?? (columns.length >= 6 ? 'landscape' : 'portrait');
   const colKinds = columns.map((c) => detectColumnKind(c.header));
+
+  // Compute proportional column widths so any table fits cleanly inside A4 Portrait
+  const weights = columns.map((col, idx) => {
+    const kind = colKinds[idx];
+    const hLen = col.header.length;
+    let maxSample = hLen;
+    for (let i = 0; i < Math.min(rows.length, 40); i++) {
+      const text = formatCellForDisplay(rows[i][col.key], kind);
+      maxSample = Math.max(maxSample, Math.min(text.length, 38));
+    }
+    if (kind === 'code') return Math.max(10, Math.min(maxSample * 0.9, 15));
+    if (kind === 'date') return 12;
+    if (kind === 'number' || kind === 'currency') return Math.max(10, Math.min(maxSample * 0.95, 14));
+    return Math.max(15, Math.min(maxSample * 1.1, 30));
+  });
+  const totalWeight = weights.reduce((a, b) => a + b, 0) || 1;
+  const colgroup = `<colgroup>${weights
+    .map((w) => `<col style="width: ${((w / totalWeight) * 100).toFixed(2)}%;" />`)
+    .join('')}</colgroup>`;
+
+  // Adapt font size cleanly for portrait density without sacrificing readability
+  const bodyFontSize =
+    columns.length >= 8 ? '8.5px' : columns.length >= 6 ? '9px' : '10px';
+  const headFontSize =
+    columns.length >= 8 ? '8px' : columns.length >= 6 ? '8.5px' : '9.5px';
 
   const alignClass = (kind: ColumnKind) =>
     kind === 'currency' || kind === 'number'
@@ -541,7 +616,10 @@ export function printReport(
       : 'align-left';
 
   const ths = columns
-    .map((c, idx) => `<th class="${alignClass(colKinds[idx])}">${escapeHtml(c.header)}</th>`)
+    .map(
+      (c, idx) =>
+        `<th class="col-th ${alignClass(colKinds[idx])}">${escapeHtml(c.header)}</th>`
+    )
     .join('');
 
   const trs =
@@ -554,34 +632,47 @@ export function printReport(
                 .map((c, idx) => {
                   const kind = colKinds[idx];
                   const text = formatCellForDisplay(row[c.key], kind);
-                  return `<td class="${alignClass(kind)}">${escapeHtml(text)}</td>`;
+                  return `<td class="col-td ${alignClass(kind)}">${escapeHtml(text)}</td>`;
                 })
                 .join('')}</tr>`
           )
           .join('');
 
+  const logoUrl =
+    typeof window !== 'undefined'
+      ? `${window.location.origin}/images/boss-logo.png`
+      : '/images/boss-logo.png';
+
   const bodyHtml = `
-    <div class="print-header">
-      <div class="brand-row">
-        <div>
-          <div class="brand-name">BOSS <span>TRADING</span></div>
-          <div class="brand-sub">Inventory &amp; Fleet Operations System</div>
-        </div>
-        <div class="meta-info">
-          <div>Total Records: <strong>${rows.length}</strong></div>
-          <div>Printed: ${escapeHtml(new Date().toLocaleString())}</div>
-        </div>
-      </div>
-      <h1 class="report-title">${escapeHtml(title)}</h1>
-      ${subtitle ? `<p class="report-subtitle">${escapeHtml(subtitle)}</p>` : ''}
-    </div>
-    <table>
-      <thead><tr>${ths}</tr></thead>
+    <table class="report-table">
+      ${colgroup}
+      <thead>
+        <tr>
+          <th colspan="${columns.length}" class="doc-header-cell">
+            <div class="doc-header-wrap">
+              <img src="${escapeHtml(logoUrl)}" alt="BOSS TRADING Logo" class="brand-logo" />
+              <div class="brand-name">BOSS <span>TRADING</span></div>
+              <div class="brand-sub">Inventory &amp; Fleet Operations System</div>
+              <h1 class="report-title">${escapeHtml(title)}</h1>
+              <div class="meta-row">
+                <span>${subtitle ? escapeHtml(subtitle) : `Total Records: ${rows.length}`}</span>
+                <span>Printed: ${escapeHtml(new Date().toLocaleString())}</span>
+              </div>
+            </div>
+          </th>
+        </tr>
+        <tr>${ths}</tr>
+      </thead>
       <tbody>${trs}</tbody>
     </table>
   `;
 
-  printHtmlDocument(bodyHtml, `${title} (Boss Trading)`, resolvedOrientation);
+  printHtmlDocument(
+    bodyHtml,
+    `${title} (Boss Trading)`,
+    orientation,
+    `th.col-th { font-size: ${headFontSize}; } td.col-td { font-size: ${bodyFontSize}; }`
+  );
 }
 
 export function printDocument() {

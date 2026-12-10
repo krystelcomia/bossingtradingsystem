@@ -319,7 +319,7 @@ export function PartsInClient({
                     delivery_receipt_no: r.delivery_receipt_no ?? '',
                     status: r.status,
                   })),
-                  'landscape'
+                  'portrait'
                 )
               }
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
