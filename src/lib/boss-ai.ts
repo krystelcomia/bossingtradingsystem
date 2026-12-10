@@ -58,7 +58,9 @@ function includesAny(text: string, terms: string[]): boolean {
 }
 
 function extractSearchTerm(q: string): string | null {
-  const codeMatch = q.match(/\b(prt-\d+|demo-[a-z0-9-]+|po-[a-z0-9-]+|pin-[a-z0-9-]+|pout-[a-z0-9-]+)\b/i);
+  const codeMatch = q.match(
+    /\b(prt-\d+|demo-[a-z0-9-]+|po-[a-z0-9-]+|pin-[a-z0-9-]+|pout-[a-z0-9-]+|trk-[a-z0-9-]+|eqp-[a-z0-9-]+|rnt-[a-z0-9-]+|mnt-[a-z0-9-]+|cat-[a-z0-9-]+|sup-[a-z0-9-]+)\b/i
+  );
   if (codeMatch) return codeMatch[1];
   const quoted = q.match(/["']([^"']+)["']/);
   if (quoted) return quoted[1];
@@ -176,6 +178,56 @@ export async function generateBossReply(
         '- Click **Generate / Refresh Snapshot** on the **Monthly Inventory** page to compute the selected month, or **+ Add New** to record a physical count adjustment.',
       ].join('\n');
     }
+    if (includesAny(q, ['purchase order', 'create po', 'approve po'])) {
+      return role === 'viewer'
+        ? '### Purchase Orders (View Only)\nYour Viewer account can monitor Purchase Orders, but only **Administrators** and authorized **Inventory Staff** can create them, and only **Administrators** can approve or cancel POs.'
+        : [
+            '### How to Create & Manage Purchase Orders',
+            '1. Open **Purchase Orders** from the sidebar.',
+            '2. Click **+ Add New** in the top-right header.',
+            '3. Select the **Supplier**, **Order Date**, and **Expected Delivery**, then add one or more parts with quantities and unit costs.',
+            '4. Save as **Draft** or submit immediately for **Administrator** approval. Once approved, link deliveries directly in **Parts In**.',
+          ].join('\n');
+    }
+    if (includesAny(q, ['add part', 'new part', 'add item', 'new item', 'inventory item'])) {
+      return role !== 'admin'
+        ? '### Adding Parts / Inventory Items (Administrator Only)\nOnly **Administrators** can add, edit, or archive items in **Inventory** and **Parts Lists**.'
+        : [
+            '### How to Add a New Part / Inventory Item',
+            '1. Open **Inventory** or **Parts Lists** from the sidebar.',
+            '2. Click **+ Add New**.',
+            '3. Enter a unique **Item Code** (e.g. `PRT-1005`), **Item Name**, **Category**, **Unit**, **Minimum Stock Level**, and optional **Preferred Supplier** / **Location**.',
+            '4. Click **Save Part** — it becomes immediately selectable in Purchase Orders, Parts In, and Parts Out.',
+          ].join('\n');
+    }
+    if (includesAny(q, ['rental', 'rent equipment', 'maintenance'])) {
+      return role !== 'admin'
+        ? '### Fleet Operations (View Only)\nOnly **Administrators** can register vehicles/equipment, release equipment rentals, or log maintenance records.'
+        : [
+            '### How to Manage Equipment Rentals & Maintenance',
+            '1. Open **Vehicle List** from the sidebar.',
+            '2. Switch to the **Rental Units** tab and click **+ Rent Equipment** to assign available equipment to a customer (overlapping dates are automatically blocked).',
+            '3. Switch to **Maintenance** and click **+ Log Maintenance** to record preventive maintenance or repairs.',
+          ].join('\n');
+    }
+    if (includesAny(q, ['export', 'excel', 'pdf', 'print'])) {
+      return [
+        '### How to Export or Print Reports',
+        '- Every operational table (**Inventory**, **Purchase Orders**, **Parts In**, **Parts Out**, **Vehicle List**, **Parts Lists**, **Categories**, **Monthly Inventory**, **Reports**, and **Activity Logs**) has **Excel**, **PDF**, and **Print** buttons in its top-right header.',
+        '- Exports and prints automatically respect your active search and filter selections.',
+        '- Downloaded files are formatted and named as `[Report Name] (Boss Trading).xlsx` or `.pdf`.',
+      ].join('\n');
+    }
+    if (includesAny(q, ['backup', 'restore', 'import db'])) {
+      return role !== 'admin'
+        ? '### Administrator Access Required\nOnly **Administrators** can download or import database backups in **Users & Backup**.'
+        : [
+            '### How to Download & Restore Database Backups',
+            '1. Open **Users & Backup** from the sidebar.',
+            '2. Click **Download DB Backup** to export the full database as `BOSS Trading Database Backup_YYYY-MM-DD.json`.',
+            '3. To restore, click **Import DB File**, select a valid `.json` backup, review the conflict summary, and choose **Restore Missing Records Only** or **Overwrite / Restore Database**.',
+          ].join('\n');
+    }
   }
 
   const todayStr = new Date().toISOString().slice(0, 10);
@@ -217,7 +269,22 @@ export async function generateBossReply(
         'do',
       ]));
 
-  if (isRoleComparison || isInventoryStaffQuery) {
+  const isGeneralRoleQuery =
+    includesAny(effectiveQ, [
+      'administrator role',
+      'admin role',
+      'viewer role',
+      'user role',
+      'roles in',
+      'how many user',
+      'how many account',
+      'how many admin',
+      'how many viewer',
+      'who are the admin',
+      'who are the user',
+    ]);
+
+  if (isRoleComparison || isInventoryStaffQuery || isGeneralRoleQuery) {
     // A. Comparison between Administrator and Inventory Staff (only when requested)
     if (isRoleComparison) {
       return [
@@ -236,7 +303,7 @@ export async function generateBossReply(
       ].join('\n');
     }
 
-    // B. Live count / directory of Inventory Staff accounts
+    // B. Live count / directory of accounts (Staff, Admin, Viewer, or All)
     const asksCountOrList = includesAny(effectiveQ, [
       'how many',
       'count',
@@ -256,38 +323,80 @@ export async function generateBossReply(
         ].join('\n\n');
       }
 
-      const { data: staffRows, error: staffErr } = await supabase
-        .from('user_profiles')
-        .select('full_name, department, is_active, created_at')
-        .eq('role_name', 'staff')
-        .order('created_at', { ascending: true });
+      const targetRole: UserRole | null = includesAny(effectiveQ, ['staff'])
+        ? 'staff'
+        : includesAny(effectiveQ, ['admin', 'administrator'])
+        ? 'admin'
+        : includesAny(effectiveQ, ['viewer'])
+        ? 'viewer'
+        : null;
 
-      if (staffErr) {
-        return '### Inventory Staff Accounts\nUnable to verify Inventory Staff account records from the database right now.';
+      let userQuery = supabase
+        .from('user_profiles')
+        .select('full_name, role_name, department, is_active, created_at')
+        .order('created_at', { ascending: true });
+      if (targetRole) userQuery = userQuery.eq('role_name', targetRole);
+
+      const { data: userRows, error: userErr } = await userQuery;
+      if (userErr) {
+        return '### User Accounts\nUnable to verify user account records from the database right now.';
       }
 
-      const list = staffRows ?? [];
+      const list = userRows ?? [];
       const activeCount = list.filter((u) => u.is_active).length;
       const suspendedCount = list.length - activeCount;
+      const roleTitle =
+        targetRole === 'staff'
+          ? 'Inventory Staff Accounts'
+          : targetRole === 'admin'
+          ? 'Administrator Accounts'
+          : targetRole === 'viewer'
+          ? 'Viewer Accounts'
+          : 'All System User Accounts';
 
       if (list.length === 0) {
-        return '### Inventory Staff Accounts\nThere are currently **0** Inventory Staff accounts registered in the system.';
+        return `### ${roleTitle}\nThere are currently **0** matching accounts registered in the system.`;
       }
 
       const tableRows = list.map(
         (u) =>
-          `| ${u.full_name} | ${u.department || '—'} | ${u.is_active ? 'Active' : 'Suspended'} | ${formatDate(u.created_at)} |`
+          `| ${u.full_name} | ${u.role_name === 'admin' ? 'Administrator' : u.role_name === 'staff' ? 'Inventory Staff' : 'Viewer'} | ${u.department || '—'} | ${u.is_active ? 'Active' : 'Suspended'} | ${formatDate(u.created_at)} |`
       );
 
       return [
-        '### Inventory Staff Accounts (Live Database)',
-        `- **Total Inventory Staff Accounts:** ${list.length}`,
+        `### ${roleTitle} (Live Database)`,
+        `- **Total Accounts:** ${list.length}`,
         `- **Active:** ${activeCount}`,
         `- **Suspended:** ${suspendedCount}`,
         '',
-        '| Name | Department | Status | Created |',
-        '| --- | --- | --- | --- |',
+        '| Name | Role | Department | Status | Created |',
+        '| --- | --- | --- | --- | --- |',
         ...tableRows,
+      ].join('\n');
+    }
+
+    if (isGeneralRoleQuery && !isInventoryStaffQuery) {
+      if (includesAny(effectiveQ, ['viewer'])) {
+        return [
+          '### Viewer Role Overview',
+          '**System Role:** Management / Read-Only monitoring role.',
+          '- **Dashboard:** Viewer Dashboard (`/viewer/dashboard`).',
+          '- **Accessible Modules (Read-Only):** Inventory, Purchase Orders, Vehicle List & Rentals, Parts Lists, Categories, Suppliers, Monthly Inventory, and Reports.',
+          '- **Restrictions:** Cannot add, edit, archive, delete, approve, or record Parts In / Parts Out transactions; cannot view Activity Logs or Users & Backup.',
+        ].join('\n');
+      }
+      if (includesAny(effectiveQ, ['admin', 'administrator'])) {
+        return [
+          '### Administrator Role Overview',
+          '**System Role:** Full system control across all BOSS TRADING modules.',
+          '- **Capabilities:** Full CRUD on Inventory, Parts Lists, Categories, Suppliers, Vehicle List, Rentals, and Maintenance; create/approve/cancel Purchase Orders; record and reverse Parts In & Parts Out; generate Monthly Inventory adjustments; view all Activity Logs; manage employee accounts and JSON database backups/restores.',
+        ].join('\n');
+      }
+      return [
+        '### System Roles in BOSS TRADING',
+        '- **Administrator:** Full access to all modules, approvals, employee account management, and database backups.',
+        '- **Inventory Staff:** Daily warehouse operations — Staff Dashboard, Inventory viewing, Parts In, Parts Out, Purchase Orders viewing, Vehicle List viewing, Parts Lists viewing, and own Activity History.',
+        '- **Viewer:** Read-only access to operational summaries, Inventory, Purchase Orders, Fleet, Master Data, Monthly Inventory, and Reports.',
       ].join('\n');
     }
 
@@ -335,11 +444,36 @@ export async function generateBossReply(
     ].join('\n');
   }
 
-  // 3. SPECIFIC ENTITY SEARCH (item code, PO #, PIN #, POUT #, or item name)
+  // 3. SPECIFIC ENTITY SEARCH (codes or quoted names across authorized tables)
   const explicitTerm = extractSearchTerm(rawQ);
   if (explicitTerm) {
     const term = explicitTerm.toLowerCase();
-    const items = await fetchAllInventoryItems<InventoryItem>(supabase);
+    const [items, { data: pos }, { data: vehs }, { data: eqps }, { data: pins }] = await Promise.all([
+      fetchAllInventoryItems<InventoryItem>(supabase),
+      supabase
+        .from('purchase_orders')
+        .select('po_number, order_date, expected_delivery_date, total_amount, status, supplier:suppliers(name)')
+        .ilike('po_number', `%${explicitTerm}%`)
+        .limit(5),
+      supabase
+        .from('vehicles')
+        .select('asset_code, name, vehicle_type, plate_number, status')
+        .or(`asset_code.ilike.%${explicitTerm}%,name.ilike.%${explicitTerm}%,plate_number.ilike.%${explicitTerm}%`)
+        .limit(5),
+      supabase
+        .from('equipment')
+        .select('asset_code, name, equipment_type, serial_number, status, daily_rate')
+        .or(`asset_code.ilike.%${explicitTerm}%,name.ilike.%${explicitTerm}%,serial_number.ilike.%${explicitTerm}%`)
+        .limit(5),
+      role !== 'viewer'
+        ? supabase
+            .from('parts_in')
+            .select('reference_no, received_date, source_type, supplier_name, status')
+            .ilike('reference_no', `%${explicitTerm}%`)
+            .limit(5)
+        : Promise.resolve({ data: [] }),
+    ]);
+
     const matchedItems = items.filter(
       (i) =>
         i.item_code.toLowerCase().includes(term) ||
@@ -349,15 +483,78 @@ export async function generateBossReply(
     if (matchedItems.length > 0) {
       const rows = matchedItems.slice(0, 10).map(
         (i) =>
-          `| \`${i.item_code}\` | ${i.name} | ${i.category?.name ?? '—'} | ${formatNumber(i.quantity_on_hand)} ${i.unit} | ${getStockStatus(i)} |`
+          `| \`${i.item_code}\` | ${i.name} | ${i.category?.name ?? '—'} | ${formatNumber(i.quantity_on_hand)} ${i.unit} | ${formatCurrency(i.unit_cost)} | ${getStockStatus(i)} |`
       );
       return [
         `### Matching Inventory Items (${matchedItems.length} found for "${explicitTerm}")`,
-        '| Code | Item Name | Category | On Hand | Status |',
+        '| Code | Item Name | Category | On Hand | Unit Cost | Status |',
+        '| --- | --- | --- | ---: | ---: | --- |',
+        ...rows,
+      ].join('\n');
+    }
+
+    if ((pos ?? []).length > 0) {
+      const rows = (pos ?? []).map(
+        (p) =>
+          `| \`${p.po_number}\` | ${(p.supplier as { name?: string })?.name ?? '—'} | ${formatDate(p.order_date)} | ${formatCurrency(p.total_amount)} | ${p.status} |`
+      );
+      return [
+        `### Matching Purchase Orders (${(pos ?? []).length} found for "${explicitTerm}")`,
+        '| PO # | Supplier | Order Date | Amount | Status |',
         '| --- | --- | --- | ---: | --- |',
         ...rows,
       ].join('\n');
     }
+
+    if ((vehs ?? []).length > 0 || (eqps ?? []).length > 0) {
+      const lines = [
+        ...(vehs ?? []).map(
+          (v) => `- Vehicle \`${v.asset_code}\` **${v.name}** (${v.vehicle_type}, Plate: ${v.plate_number || '—'}) — **${v.status}**`
+        ),
+        ...(eqps ?? []).map(
+          (e) => `- Equipment \`${e.asset_code}\` **${e.name}** (${e.equipment_type}, Rate: ${formatCurrency(e.daily_rate)}/day) — **${e.status}**`
+        ),
+      ];
+      return [`### Matching Fleet Records for "${explicitTerm}"`, ...lines].join('\n');
+    }
+
+    if ((pins ?? []).length > 0) {
+      const rows = (pins ?? []).map(
+        (r) =>
+          `| \`${r.reference_no}\` | ${formatDate(r.received_date)} | ${r.supplier_name || r.source_type} | ${r.status} |`
+      );
+      return [
+        `### Matching Parts In Records for "${explicitTerm}"`,
+        '| Reference # | Date | Supplier / Source | Status |',
+        '| --- | --- | --- | --- |',
+        ...rows,
+      ].join('\n');
+    }
+
+    if (role !== 'viewer') {
+      const { data: pouts } = await supabase
+        .from('parts_out')
+        .select('reference_no, issued_date, assignment_type, requested_by, purpose, status')
+        .ilike('reference_no', `%${explicitTerm}%`)
+        .limit(5);
+      if ((pouts ?? []).length > 0) {
+        const rows = (pouts ?? []).map(
+          (r) =>
+            `| \`${r.reference_no}\` | ${formatDate(r.issued_date)} | ${r.assignment_type} | ${r.requested_by} | ${r.status} |`
+        );
+        return [
+          `### Matching Parts Out Records for "${explicitTerm}"`,
+          '| Reference # | Date | Assignment | Requested By | Status |',
+          '| --- | --- | --- | --- | --- |',
+          ...rows,
+        ].join('\n');
+      }
+    }
+
+    return [
+      `### No Matching Record Found for "${explicitTerm}"`,
+      `I checked the authorized **BOSS TRADING** database tables, and no record matching \`${explicitTerm}\` was found.`,
+    ].join('\n\n');
   }
 
   // 4. INVENTORY & PARTS QUERIES
@@ -695,7 +892,64 @@ export async function generateBossReply(
     ].join('\n');
   }
 
-  // 11. GENERAL / OVERALL SUMMARY FALLBACK
+  // 11. GENERAL OVERVIEW vs HONEST UNMATCHED FALLBACK
+  const asksOverview = includesAny(effectiveQ, [
+    'overview',
+    'summary',
+    'dashboard',
+    'system status',
+    'hello',
+    'hi',
+    'help',
+    'what can you',
+  ]);
+
+  if (!asksOverview) {
+    // Attempt a targeted keyword lookup on item names/descriptions before giving up
+    const words = rawQ
+      .toLowerCase()
+      .replace(/[^a-z0-9\s-]/g, ' ')
+      .split(/\s+/)
+      .filter((w) => w.length >= 4 && !['what', 'which', 'where', 'when', 'there', 'have', 'does', 'this', 'that', 'with', 'from', 'about', 'show', 'give', 'tell', 'many', 'much', 'system', 'boss'].includes(w));
+
+    if (words.length > 0) {
+      const items = await fetchAllInventoryItems<InventoryItem>(supabase);
+      const matched = items.filter((i) =>
+        words.some(
+          (w) =>
+            i.name.toLowerCase().includes(w) ||
+            i.item_code.toLowerCase().includes(w) ||
+            (i.description ?? '').toLowerCase().includes(w)
+        )
+      );
+      if (matched.length > 0) {
+        const rows = matched.slice(0, 10).map(
+          (i) =>
+            `| \`${i.item_code}\` | ${i.name} | ${i.category?.name ?? '—'} | ${formatNumber(i.quantity_on_hand)} ${i.unit} | ${formatCurrency(i.unit_cost)} | ${getStockStatus(i)} |`
+        );
+        return [
+          `### Matching Inventory Items (${matched.length} found)`,
+          '| Code | Item Name | Category | On Hand | Unit Cost | Status |',
+          '| --- | --- | --- | ---: | ---: | --- |',
+          ...rows,
+        ].join('\n');
+      }
+    }
+
+    return [
+      '### Unable to Verify Request',
+      `I could not find matching records or verified system data for **"${rawQ}"** in the **BOSS TRADING** database.`,
+      'Try asking about:',
+      '- **Inventory & Parts:** item codes (`PRT-0001`), stock levels, low-stock, or out-of-stock alerts',
+      '- **Purchase Orders:** pending POs, PO numbers (`PO-...`), or supplier orders',
+      role !== 'viewer' ? '- **Transactions:** Parts In, Parts Out, or monthly issued units' : '',
+      '- **Fleet:** company trucks, heavy equipment, active rentals, or maintenance status',
+      '- **Roles & How-To:** permissions for Administrator, Inventory Staff, or Viewer, or step-by-step UI guides',
+    ]
+      .filter(Boolean)
+      .join('\n');
+  }
+
   const [items, { count: poCount }, { count: vehCount }, { count: eqpCount }] = await Promise.all([
     fetchAllInventoryItems<InventoryItem>(supabase),
     supabase.from('purchase_orders').select('*', { count: 'exact', head: true }),
