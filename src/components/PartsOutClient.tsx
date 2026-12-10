@@ -1,0 +1,604 @@
+'use client';
+
+import { useState, useMemo } from 'react';
+import {
+  Plus,
+  Search,
+  Printer,
+  RotateCcw,
+  ArrowUpFromLine,
+  Trash2,
+  X,
+  FileSpreadsheet,
+  FileText,
+} from 'lucide-react';
+import { createClient } from '@/lib/supabase/client';
+import type {
+  AssignmentType,
+  Equipment,
+  InventoryItem,
+  PartsOutRecord,
+  UserRole,
+  Vehicle,
+} from '@/lib/types';
+import { formatDate } from '@/lib/utils';
+import { exportToExcel, exportToPdf } from '@/lib/export';
+import { StatusBadge } from './StatusBadge';
+import { ConfirmDialog } from './ConfirmDialog';
+
+interface OutLine {
+  item_id: string;
+  quantity: number;
+  remarks: string;
+}
+
+const ASSIGNMENTS: AssignmentType[] = [
+  'Company Truck',
+  'Heavy Equipment',
+  'Maintenance',
+  'Repair',
+  'Other',
+];
+
+export function PartsOutClient({
+  initialRecords,
+  items,
+  vehicles,
+  equipment,
+  userRole,
+}: {
+  initialRecords: PartsOutRecord[];
+  items: InventoryItem[];
+  vehicles: Vehicle[];
+  equipment: Equipment[];
+  userRole: UserRole;
+}) {
+  const canCreate = userRole === 'admin' || userRole === 'staff';
+  const isAdmin = userRole === 'admin';
+
+  const [records, setRecords] = useState<PartsOutRecord[]>(initialRecords);
+  const [search, setSearch] = useState('');
+  const [assignmentFilter, setAssignmentFilter] = useState('ALL');
+  const [modalOpen, setModalOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; msg: string } | null>(null);
+  const [reverseTarget, setReverseTarget] = useState<PartsOutRecord | null>(null);
+  const [reverseReason, setReverseReason] = useState('');
+
+  const [issuedDate, setIssuedDate] = useState(new Date().toISOString().slice(0, 10));
+  const [assignmentType, setAssignmentType] = useState<AssignmentType>('Company Truck');
+  const [vehicleId, setVehicleId] = useState(vehicles[0]?.id ?? '');
+  const [equipmentId, setEquipmentId] = useState(equipment[0]?.id ?? '');
+  const [purpose, setPurpose] = useState('');
+  const [requestedBy, setRequestedBy] = useState('');
+  const [approvedBy, setApprovedBy] = useState('');
+  const [remarks, setRemarks] = useState('');
+  const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
+  const [lines, setLines] = useState<OutLine[]>([
+    { item_id: items[0]?.id ?? '', quantity: 1, remarks: '' },
+  ]);
+
+  const filtered = useMemo(() => {
+    const q = search.toLowerCase();
+    return records.filter((r) => {
+      if (assignmentFilter !== 'ALL' && r.assignment_type !== assignmentFilter) return false;
+      return (
+        r.reference_no.toLowerCase().includes(q) ||
+        r.purpose.toLowerCase().includes(q) ||
+        r.requested_by.toLowerCase().includes(q) ||
+        (r.vehicle?.name ?? '').toLowerCase().includes(q) ||
+        (r.equipment?.name ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [records, search, assignmentFilter]);
+
+  const reload = async () => {
+    const supabase = createClient();
+    const { data } = await supabase
+      .from('parts_out')
+      .select(
+        '*, vehicle:vehicles(asset_code, name, plate_number), equipment:equipment(asset_code, name), processor:user_profiles!parts_out_processed_by_fkey(full_name), items:parts_out_items(*, item:inventory_items(item_code, name, unit))'
+      )
+      .order('created_at', { ascending: false })
+      .limit(100);
+    setRecords((data ?? []) as PartsOutRecord[]);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setFeedback(null);
+    try {
+      for (const l of lines) {
+        const inv = items.find((i) => i.id === l.item_id);
+        const avail = Number(inv?.quantity_on_hand ?? 0) - Number(inv?.quantity_reserved ?? 0);
+        if (Number(l.quantity) > avail) {
+          throw new Error(
+            `Insufficient stock for ${inv?.name ?? 'item'}: available ${avail}, requested ${l.quantity}.`
+          );
+        }
+      }
+
+      const supabase = createClient();
+      const useVehicle = assignmentType === 'Company Truck' || (assignmentType === 'Maintenance' && vehicleId);
+      const useEquipment = assignmentType === 'Heavy Equipment' || (assignmentType === 'Repair' && equipmentId);
+
+      const { data: result, error } = await supabase.rpc('process_parts_out', {
+        p_issued_date: issuedDate,
+        p_assignment_type: assignmentType,
+        p_vehicle_id: assignmentType === 'Company Truck' ? vehicleId || null : useVehicle ? vehicleId || null : null,
+        p_equipment_id: assignmentType === 'Heavy Equipment' ? equipmentId || null : useEquipment ? equipmentId || null : null,
+        p_maintenance_id: null,
+        p_purpose: purpose.trim(),
+        p_requested_by: requestedBy.trim(),
+        p_approved_by: approvedBy.trim() || null,
+        p_remarks: remarks.trim() || null,
+        p_idempotency_key: idempotencyKey,
+        p_items: lines.map((l) => ({
+          item_id: l.item_id,
+          quantity: Number(l.quantity),
+          remarks: l.remarks.trim() || null,
+        })),
+      });
+
+      if (error) throw error;
+
+      setFeedback({
+        type: 'success',
+        msg: result?.duplicate
+          ? 'Duplicate submission prevented.'
+          : `Parts Out ${result?.reference_no} confirmed and stock deducted.`,
+      });
+      setModalOpen(false);
+      setIdempotencyKey(crypto.randomUUID());
+      setPurpose('');
+      setRemarks('');
+      await reload();
+    } catch (err) {
+      setFeedback({ type: 'error', msg: err instanceof Error ? err.message : 'Parts Out failed.' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleReverse = async () => {
+    if (!reverseTarget) return;
+    setSaving(true);
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.rpc('reverse_parts_out', {
+        p_parts_out_id: reverseTarget.id,
+        p_reason: reverseReason.trim(),
+      });
+      if (error) throw error;
+      setFeedback({ type: 'success', msg: `Parts Out ${reverseTarget.reference_no} reversed.` });
+      setReverseTarget(null);
+      setReverseReason('');
+      await reload();
+    } catch (err) {
+      setFeedback({ type: 'error', msg: err instanceof Error ? err.message : 'Reversal failed.' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="no-print flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">Parts Out (Issued Stock)</h1>
+          <p className="text-sm text-slate-500">
+            Issue parts to company trucks, heavy equipment, or maintenance jobs with automatic stock deduction.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() =>
+              exportToExcel(
+                'parts-out-report',
+                'Parts Out',
+                [
+                  { header: 'Reference #', key: 'reference_no' },
+                  { header: 'Issued Date', key: 'issued_date' },
+                  { header: 'Assignment', key: 'assignment_type' },
+                  { header: 'Requested By', key: 'requested_by' },
+                  { header: 'Purpose', key: 'purpose' },
+                  { header: 'Status', key: 'status' },
+                ],
+                filtered.map((r) => ({
+                  reference_no: r.reference_no,
+                  issued_date: r.issued_date,
+                  assignment_type: r.assignment_type,
+                  requested_by: r.requested_by,
+                  purpose: r.purpose,
+                  status: r.status,
+                }))
+              )
+            }
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            <FileSpreadsheet className="h-4 w-4 text-emerald-700" /> Excel
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              exportToPdf(
+                'parts-out-report',
+                'Parts Out Report',
+                `Total records: ${filtered.length}`,
+                [
+                  { header: 'Reference #', key: 'reference_no' },
+                  { header: 'Issued Date', key: 'issued_date' },
+                  { header: 'Assignment', key: 'assignment_type' },
+                  { header: 'Requested By', key: 'requested_by' },
+                  { header: 'Status', key: 'status' },
+                ],
+                filtered.map((r) => ({
+                  reference_no: r.reference_no,
+                  issued_date: r.issued_date,
+                  assignment_type: r.assignment_type,
+                  requested_by: r.requested_by,
+                  status: r.status,
+                }))
+              )
+            }
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            <FileText className="h-4 w-4 text-red-700" /> PDF
+          </button>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            <Printer className="h-4 w-4" /> Print
+          </button>
+          {canCreate && (
+            <button
+              type="button"
+              onClick={() => {
+                setIdempotencyKey(crypto.randomUUID());
+                setModalOpen(true);
+              }}
+              className="inline-flex items-center gap-2 rounded-md bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700"
+            >
+              <Plus className="h-4 w-4" />
+              Add New
+            </button>
+          )}
+        </div>
+      </div>
+
+      {feedback && (
+        <div
+          className={`no-print rounded-md border px-4 py-3 text-sm ${
+            feedback.type === 'success'
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+              : 'border-red-200 bg-red-50 text-red-800'
+          }`}
+        >
+          {feedback.msg}
+        </div>
+      )}
+
+      <div className="no-print flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white p-4">
+        <div className="relative min-w-[220px] flex-1">
+          <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search by POUT #, requester, purpose, truck/equipment..."
+            className="w-full rounded-md border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-orange-500 focus:outline-none"
+          />
+        </div>
+        <select
+          value={assignmentFilter}
+          onChange={(e) => setAssignmentFilter(e.target.value)}
+          className="rounded-md border border-slate-300 px-3 py-2 text-sm"
+        >
+          <option value="ALL">All Assignments</option>
+          {ASSIGNMENTS.map((a) => (
+            <option key={a} value={a}>{a}</option>
+          ))}
+        </select>
+      </div>
+
+      <div className="print-container overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-600">
+              <tr>
+                <th className="px-4 py-3">Reference #</th>
+                <th className="px-4 py-3">Date</th>
+                <th className="px-4 py-3">Assignment / Unit</th>
+                <th className="px-4 py-3">Items Issued</th>
+                <th className="px-4 py-3">Requested / Approved</th>
+                <th className="px-4 py-3">Purpose</th>
+                <th className="px-4 py-3">Status</th>
+                {isAdmin && <th className="no-print px-4 py-3 text-right">Action</th>}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200">
+              {filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={isAdmin ? 8 : 7} className="px-4 py-10 text-center text-slate-500">
+                    <ArrowUpFromLine className="mx-auto mb-2 h-6 w-6 text-slate-400" />
+                    No Parts Out transactions recorded.
+                  </td>
+                </tr>
+              ) : (
+                filtered.map((rec) => (
+                  <tr key={rec.id} className="hover:bg-slate-50">
+                    <td className="px-4 py-3 font-mono text-xs font-bold text-slate-900">
+                      {rec.reference_no}
+                    </td>
+                    <td className="px-4 py-3 text-slate-600">{formatDate(rec.issued_date)}</td>
+                    <td className="px-4 py-3 text-xs">
+                      <div className="font-semibold text-slate-800">{rec.assignment_type}</div>
+                      {rec.vehicle && (
+                        <div className="text-slate-600">
+                          {rec.vehicle.asset_code} — {rec.vehicle.name}
+                        </div>
+                      )}
+                      {rec.equipment && (
+                        <div className="text-slate-600">
+                          {rec.equipment.asset_code} — {rec.equipment.name}
+                        </div>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-xs">
+                      {(rec.items ?? []).map((it) => (
+                        <div key={it.id} className="text-slate-700">
+                          <span className="font-semibold text-red-700">-{it.quantity} {it.item?.unit}</span>{' '}
+                          {it.item?.name}
+                        </div>
+                      ))}
+                    </td>
+                    <td className="px-4 py-3 text-xs">
+                      <div>Req: {rec.requested_by}</div>
+                      <div className="text-slate-400">App: {rec.approved_by || '—'}</div>
+                    </td>
+                    <td className="px-4 py-3 text-xs text-slate-600">{rec.purpose}</td>
+                    <td className="px-4 py-3">
+                      <StatusBadge status={rec.status} />
+                    </td>
+                    {isAdmin && (
+                      <td className="no-print px-4 py-3 text-right">
+                        {rec.status === 'Confirmed' && (
+                          <button
+                            type="button"
+                            onClick={() => setReverseTarget(rec)}
+                            className="inline-flex items-center gap-1 rounded border border-red-200 px-2 py-1 text-xs font-medium text-red-700 hover:bg-red-50"
+                          >
+                            <RotateCcw className="h-3 w-3" /> Reverse
+                          </button>
+                        )}
+                      </td>
+                    )}
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Issue Parts Out Modal */}
+      {modalOpen && (
+        <div className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-xl">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <h2 className="text-base font-semibold text-slate-900">Issue Parts Out</h2>
+              <button type="button" onClick={() => setModalOpen(false)} className="rounded p-1 text-slate-400 hover:bg-slate-100">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <form onSubmit={handleSubmit} className="space-y-4 p-5">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">Issued Date *</label>
+                  <input
+                    type="date"
+                    required
+                    value={issuedDate}
+                    onChange={(e) => setIssuedDate(e.target.value)}
+                    className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">Assignment Type *</label>
+                  <select
+                    value={assignmentType}
+                    onChange={(e) => setAssignmentType(e.target.value as AssignmentType)}
+                    className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                  >
+                    {ASSIGNMENTS.map((a) => (
+                      <option key={a} value={a}>{a}</option>
+                    ))}
+                  </select>
+                </div>
+                {assignmentType === 'Company Truck' && (
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">Select Truck / Vehicle *</label>
+                    <select
+                      required
+                      value={vehicleId}
+                      onChange={(e) => setVehicleId(e.target.value)}
+                      className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                    >
+                      {vehicles.map((v) => (
+                        <option key={v.id} value={v.id}>
+                          {v.asset_code} — {v.name} ({v.plate_number || 'No plate'})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                {assignmentType === 'Heavy Equipment' && (
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">Select Heavy Equipment *</label>
+                    <select
+                      required
+                      value={equipmentId}
+                      onChange={(e) => setEquipmentId(e.target.value)}
+                      className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                    >
+                      {equipment.map((eq) => (
+                        <option key={eq.id} value={eq.id}>
+                          {eq.asset_code} — {eq.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">Purpose *</label>
+                  <input
+                    required
+                    value={purpose}
+                    onChange={(e) => setPurpose(e.target.value)}
+                    placeholder="e.g. 500-hr PM oil change"
+                    className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">Requested By *</label>
+                  <input
+                    required
+                    value={requestedBy}
+                    onChange={(e) => setRequestedBy(e.target.value)}
+                    placeholder="Mechanic / Driver name"
+                    className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">Approved By</label>
+                  <input
+                    value={approvedBy}
+                    onChange={(e) => setApprovedBy(e.target.value)}
+                    placeholder="Supervisor name"
+                    className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold uppercase text-slate-600">Parts to Issue</span>
+                  <button
+                    type="button"
+                    onClick={() => setLines([...lines, { item_id: items[0]?.id ?? '', quantity: 1, remarks: '' }])}
+                    className="inline-flex items-center gap-1 rounded border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  >
+                    <Plus className="h-3.5 w-3.5" /> Add Part
+                  </button>
+                </div>
+                <div className="space-y-2 rounded-md border border-slate-200 bg-slate-50 p-3">
+                  {lines.map((line, idx) => {
+                    const selected = items.find((i) => i.id === line.item_id);
+                    const maxAvail = Number(selected?.quantity_on_hand ?? 0) - Number(selected?.quantity_reserved ?? 0);
+                    return (
+                      <div key={idx} className="grid grid-cols-12 items-center gap-2">
+                        <div className="col-span-6">
+                          <select
+                            value={line.item_id}
+                            onChange={(e) =>
+                              setLines(lines.map((l, i) => (i === idx ? { ...l, item_id: e.target.value } : l)))
+                            }
+                            className="w-full rounded border border-slate-300 bg-white px-2 py-1.5 text-xs"
+                          >
+                            {items.map((it) => (
+                              <option key={it.id} value={it.id}>
+                                {it.item_code} — {it.name} (Avail: {it.quantity_on_hand} {it.unit})
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div className="col-span-3">
+                          <input
+                            type="number"
+                            min={0.01}
+                            max={maxAvail}
+                            step="0.01"
+                            value={line.quantity}
+                            onChange={(e) =>
+                              setLines(lines.map((l, i) => (i === idx ? { ...l, quantity: Number(e.target.value) } : l)))
+                            }
+                            className="w-full rounded border border-slate-300 bg-white px-2 py-1.5 text-xs text-right"
+                          />
+                          <div className="text-[10px] text-slate-500 text-right">Avail: {maxAvail}</div>
+                        </div>
+                        <div className="col-span-2">
+                          <input
+                            value={line.remarks}
+                            onChange={(e) =>
+                              setLines(lines.map((l, i) => (i === idx ? { ...l, remarks: e.target.value } : l)))
+                            }
+                            placeholder="Note"
+                            className="w-full rounded border border-slate-300 bg-white px-2 py-1.5 text-xs"
+                          />
+                        </div>
+                        <div className="col-span-1 text-right">
+                          {lines.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => setLines(lines.filter((_, i) => i !== idx))}
+                              className="text-red-500 hover:text-red-700"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">Remarks</label>
+                <textarea
+                  rows={2}
+                  value={remarks}
+                  onChange={(e) => setRemarks(e.target.value)}
+                  className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 border-t border-slate-200 pt-4">
+                <button type="button" onClick={() => setModalOpen(false)} className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700">
+                  Cancel
+                </button>
+                <button type="submit" disabled={saving} className="rounded-md bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700 disabled:opacity-50">
+                  {saving ? 'Issuing...' : 'Confirm Parts Out'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      <ConfirmDialog
+        open={Boolean(reverseTarget)}
+        title="Reverse Parts Out Transaction"
+        message={`Reverse ${reverseTarget?.reference_no}? This will return the issued quantities back into warehouse stock.`}
+        confirmLabel="Reverse Transaction"
+        variant="danger"
+        loading={saving}
+        reasonRequired
+        reason={reverseReason}
+        onReasonChange={setReverseReason}
+        onConfirm={handleReverse}
+        onCancel={() => {
+          setReverseTarget(null);
+          setReverseReason('');
+        }}
+      />
+    </div>
+  );
+}
