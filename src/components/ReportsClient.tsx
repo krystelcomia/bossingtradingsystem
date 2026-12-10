@@ -400,9 +400,9 @@ export function ReportsClient({ categories }: { categories: Category[] }) {
             <h2 className="text-sm font-bold text-slate-900">{reportTitle}</h2>
           </div>
         </div>
-        <div className="overflow-x-auto">
+        <div className="table-scroll max-h-[calc(100vh-360px)] min-h-[240px] overflow-auto print:max-h-none print:overflow-visible">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-slate-200 bg-slate-50 uppercase text-slate-600">
+            <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 uppercase text-slate-600 shadow-[0_1px_0_0_#e2e8f0]">
               <tr>
                 {columns.map((c) => (
                   <th key={c.key} className="px-4 py-3">{c.header}</th>

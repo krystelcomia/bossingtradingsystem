@@ -364,9 +364,9 @@ export function MonthlyInventoryClient({
             <h2 className="text-lg font-bold">Monthly Inventory Report — {MONTHS[month - 1]} {year}</h2>
           </div>
         </div>
-        <div className="overflow-x-auto">
+        <div className="table-scroll max-h-[calc(100vh-400px)] min-h-[240px] overflow-auto print:max-h-none print:overflow-visible">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600">
+            <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600 shadow-[0_1px_0_0_#e2e8f0]">
               <tr>
                 <th className="px-4 py-3">Item Code</th>
                 <th className="px-4 py-3">Item Name</th>

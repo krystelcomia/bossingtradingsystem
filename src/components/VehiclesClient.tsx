@@ -658,11 +658,11 @@ export function VehiclesClient({
       </div>
 
       {/* Tab Content */}
-      <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-        <div className="overflow-x-auto">
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div className="table-scroll max-h-[calc(100vh-380px)] min-h-[240px] overflow-auto print:max-h-none print:overflow-visible">
           {tab === 'vehicles' && (
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600">
+              <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600 shadow-[0_1px_0_0_#e2e8f0]">
                 <tr>
                   <th className="px-4 py-3">Unit ID</th>
                   <th className="px-4 py-3">Name &amp; Type</th>
@@ -696,7 +696,7 @@ export function VehiclesClient({
 
           {tab === 'equipment' && (
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600">
+              <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600 shadow-[0_1px_0_0_#e2e8f0]">
                 <tr>
                   <th className="px-4 py-3">Equip ID</th>
                   <th className="px-4 py-3">Name &amp; Type</th>
@@ -730,7 +730,7 @@ export function VehiclesClient({
 
           {tab === 'rentals' && (
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600">
+              <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600 shadow-[0_1px_0_0_#e2e8f0]">
                 <tr>
                   <th className="px-4 py-3">Rental #</th>
                   <th className="px-4 py-3">Equipment</th>
@@ -780,7 +780,7 @@ export function VehiclesClient({
 
           {tab === 'maintenance' && (
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600">
+              <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600 shadow-[0_1px_0_0_#e2e8f0]">
                 <tr>
                   <th className="px-4 py-3">Record #</th>
                   <th className="px-4 py-3">Unit</th>

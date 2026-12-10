@@ -54,6 +54,7 @@ export function InventoryClient({
   const [sortField, setSortField] = useState<'name' | 'item_code' | 'quantity_on_hand'>('item_code');
   const [sortAsc, setSortAsc] = useState(true);
   const [visibleCount, setVisibleCount] = useState(100);
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -125,6 +126,7 @@ export function InventoryClient({
 
   useEffect(() => {
     const el = loadMoreRef.current;
+    const root = scrollContainerRef.current;
     if (!el || visibleCount >= filtered.length) return;
     const observer = new IntersectionObserver(
       (entries) => {
@@ -132,7 +134,7 @@ export function InventoryClient({
           setVisibleCount((prev) => Math.min(prev + 120, filtered.length));
         }
       },
-      { rootMargin: '600px' }
+      { root, rootMargin: '350px' }
     );
     observer.observe(el);
     return () => observer.disconnect();
@@ -453,10 +455,13 @@ export function InventoryClient({
         </label>
       </div>
 
-      <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-        <div className="overflow-x-auto">
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div
+          ref={scrollContainerRef}
+          className="table-scroll max-h-[calc(100vh-370px)] min-h-[260px] overflow-auto print:max-h-none print:overflow-visible"
+        >
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-600">
+            <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-600 shadow-[0_1px_0_0_#e2e8f0]">
               <tr>
                 <th className="px-4 py-3">
                   <button type="button" onClick={() => toggleSort('item_code')} className="inline-flex items-center gap-1 hover:text-slate-900">
@@ -599,9 +604,10 @@ export function InventoryClient({
               )}
             </tbody>
           </table>
+          <div ref={loadMoreRef} className="h-1 w-full" />
         </div>
 
-        <div ref={loadMoreRef} className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">
+        <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">
           <span>
             Showing {visibleItems.length} of {filtered.length} items
           </span>

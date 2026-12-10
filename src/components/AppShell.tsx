@@ -187,7 +187,7 @@ export function AppShell({
   );
 
   return (
-    <div className="flex min-h-screen bg-slate-100 text-slate-900">
+    <div className="flex min-h-screen bg-slate-100 text-slate-900 lg:h-screen lg:overflow-hidden">
       {/* Desktop Sidebar */}
       <aside className="no-print hidden w-64 shrink-0 border-r border-slate-800 lg:block">
         <div className="sticky top-0 h-screen">{sidebarContent}</div>
@@ -205,7 +205,7 @@ export function AppShell({
       )}
 
       {/* Main Content Area */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col lg:h-screen lg:overflow-hidden">
         <header className="no-print sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200 bg-white px-4 lg:hidden">
           <button
             type="button"
@@ -220,7 +220,7 @@ export function AppShell({
           </span>
         </header>
 
-        <main className="flex-1 p-4 md:p-6 lg:p-8">
+        <main className="no-scrollbar flex-1 overflow-y-auto p-4 md:p-6">
           <div className="mx-auto max-w-7xl">{children}</div>
         </main>
       </div>

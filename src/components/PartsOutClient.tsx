@@ -341,7 +341,7 @@ export function PartsOutClient({
         </select>
       </div>
 
-      <div className="print-container overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+      <div className="print-container overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <div className="hidden items-center gap-3 border-b border-slate-300 p-4 print:flex">
           <img
             src="/images/boss-logo.png"
@@ -353,9 +353,9 @@ export function PartsOutClient({
             <h2 className="text-lg font-bold">Parts Out (Issued Stock) Report</h2>
           </div>
         </div>
-        <div className="overflow-x-auto">
+        <div className="table-scroll max-h-[calc(100vh-370px)] min-h-[240px] overflow-auto print:max-h-none print:overflow-visible">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-600">
+            <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-600 shadow-[0_1px_0_0_#e2e8f0]">
               <tr>
                 <th className="px-4 py-3">Reference #</th>
                 <th className="px-4 py-3">Date</th>

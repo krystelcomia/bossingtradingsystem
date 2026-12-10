@@ -59,10 +59,10 @@ export function ActivityLogsClient({ initialLogs }: { initialLogs: ActivityLog[]
         </select>
       </div>
 
-      <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-        <div className="overflow-x-auto">
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div className="table-scroll max-h-[calc(100vh-290px)] min-h-[260px] overflow-auto">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-slate-200 bg-slate-50 font-semibold uppercase text-slate-600">
+            <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 font-semibold uppercase text-slate-600 shadow-[0_1px_0_0_#e2e8f0]">
               <tr>
                 <th className="px-4 py-3">Timestamp</th>
                 <th className="px-4 py-3">Module</th>
