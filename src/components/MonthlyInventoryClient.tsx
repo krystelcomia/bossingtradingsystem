@@ -1,12 +1,11 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { CalendarRange, RefreshCw, FileSpreadsheet, FileText, Printer, Search, Plus, Eye, X, ArrowDownToLine, ArrowUpFromLine, Boxes } from 'lucide-react';
+import { CalendarRange, RefreshCw, FileSpreadsheet, FileText, Printer, Search, Plus, Eye, X } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import type { Category, InventoryItem, InventoryTransaction, MonthlySnapshot, UserRole } from '@/lib/types';
 import { formatDate, formatNumber } from '@/lib/utils';
 import { exportToExcel, exportToPdf } from '@/lib/export';
-import { KpiCard } from './KpiCard';
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -205,9 +204,9 @@ export function MonthlyInventoryClient({
   ];
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div className="no-print flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="border-l-4 border-[#f97316] pl-3.5">
+        <div>
           <h1 className="text-2xl font-bold text-slate-900">Monthly Inventory</h1>
           <p className="text-sm text-slate-500">
             Beginning Inventory + Parts In − Parts Out = Ending Inventory from verified transactions.
@@ -224,7 +223,7 @@ export function MonthlyInventoryClient({
                 exportRows
               )
             }
-            className="btn-secondary-pill"
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
             <FileSpreadsheet className="h-4 w-4 text-emerald-700" /> Excel
           </button>
@@ -239,14 +238,14 @@ export function MonthlyInventoryClient({
                 exportRows
               )
             }
-            className="btn-secondary-pill"
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
             <FileText className="h-4 w-4 text-red-700" /> PDF
           </button>
           <button
             type="button"
             onClick={() => window.print()}
-            className="btn-secondary-pill"
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
             <Printer className="h-4 w-4" /> Print
           </button>
@@ -255,7 +254,7 @@ export function MonthlyInventoryClient({
               <button
                 type="button"
                 onClick={openAdjustment}
-                className="btn-primary-orange"
+                className="inline-flex items-center gap-1.5 rounded-md bg-orange-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-orange-700"
               >
                 <Plus className="h-4 w-4" />
                 Add New
@@ -264,7 +263,7 @@ export function MonthlyInventoryClient({
                 type="button"
                 onClick={handleGenerate}
                 disabled={loading}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#1e2023] px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-slate-800 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-md bg-orange-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-orange-700 disabled:opacity-50"
               >
                 <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
                 Generate / Refresh Snapshot
@@ -274,11 +273,23 @@ export function MonthlyInventoryClient({
         </div>
       </div>
 
-      <div className="no-print grid grid-cols-2 gap-3.5 lg:grid-cols-4">
-        <KpiCard label="Beginning Inventory" value={formatNumber(totals.beg)} icon={CalendarRange} variant="dark" />
-        <KpiCard label="+ Parts In" value={`+${formatNumber(totals.inQty)}`} icon={ArrowDownToLine} variant="orange" />
-        <KpiCard label="- Parts Out" value={`-${formatNumber(totals.outQty)}`} icon={ArrowUpFromLine} variant="dark" />
-        <KpiCard label="Ending Inventory" value={formatNumber(totals.end)} icon={Boxes} variant="orange" />
+      <div className="no-print grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-xs">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Beginning Inventory</div>
+          <div className="mt-1 text-2xl font-bold text-slate-900">{formatNumber(totals.beg)}</div>
+        </div>
+        <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/50 p-4 shadow-xs">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-800">+ Parts In</div>
+          <div className="mt-1 text-2xl font-bold text-emerald-900">+{formatNumber(totals.inQty)}</div>
+        </div>
+        <div className="rounded-xl border border-red-200/80 bg-red-50/50 p-4 shadow-xs">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-red-800">- Parts Out</div>
+          <div className="mt-1 text-2xl font-bold text-red-900">-{formatNumber(totals.outQty)}</div>
+        </div>
+        <div className="rounded-xl border border-orange-200/80 bg-orange-50/50 p-4 shadow-xs">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-orange-800">Ending Inventory</div>
+          <div className="mt-1 text-2xl font-bold text-orange-900">{formatNumber(totals.end)}</div>
+        </div>
       </div>
 
       {feedback && (
@@ -341,7 +352,7 @@ export function MonthlyInventoryClient({
         </div>
       </div>
 
-      <div className="print-container table-card">
+      <div className="print-container overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
         <div className="hidden items-center gap-3 border-b border-slate-300 p-4 print:flex">
           <img
             src="/images/boss-logo.png"
@@ -355,7 +366,7 @@ export function MonthlyInventoryClient({
         </div>
         <div className="table-scroll max-h-[calc(100vh-400px)] min-h-[240px] overflow-auto print:max-h-none print:overflow-visible">
           <table className="w-full text-left text-sm">
-            <thead className="table-head-dark">
+            <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600 shadow-[0_1px_0_0_#e2e8f0]">
               <tr>
                 <th className="px-4 py-3">Item Code</th>
                 <th className="px-4 py-3">Item Name</th>

@@ -1,11 +1,10 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { Plus, Search, Edit2, Archive, RotateCcw, Building2, X, CheckCircle2 } from 'lucide-react';
+import { Plus, Search, Edit2, Archive, RotateCcw, Building2, X } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import type { Supplier, UserRole } from '@/lib/types';
 import { StatusBadge } from './StatusBadge';
-import { KpiCard } from './KpiCard';
 
 export function SuppliersClient({
   initialSuppliers,
@@ -121,9 +120,9 @@ export function SuppliersClient({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="border-l-4 border-[#f97316] pl-3.5">
+        <div>
           <h1 className="text-2xl font-bold text-slate-900">Suppliers</h1>
           <p className="text-sm text-slate-500">
             Manage parts vendors, contact details, and preferred suppliers for purchase orders.
@@ -133,7 +132,7 @@ export function SuppliersClient({
           <button
             type="button"
             onClick={openCreate}
-            className="btn-primary-orange"
+            className="inline-flex items-center gap-2 rounded-md bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700"
           >
             <Plus className="h-4 w-4" />
             Add New
@@ -141,10 +140,19 @@ export function SuppliersClient({
         )}
       </div>
 
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
-        <KpiCard label="Total Suppliers" value={suppliers.length} icon={Building2} variant="orange" />
-        <KpiCard label="Active Vendors" value={suppliers.filter((s) => !s.is_archived).length} icon={CheckCircle2} variant="dark" />
-        <KpiCard label="Archived" value={suppliers.filter((s) => s.is_archived).length} icon={Archive} variant="orange" />
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-xs">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Suppliers</div>
+          <div className="mt-1 text-2xl font-bold text-slate-900">{suppliers.length}</div>
+        </div>
+        <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/50 p-4 shadow-xs">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-800">Active Vendors</div>
+          <div className="mt-1 text-2xl font-bold text-emerald-900">{suppliers.filter((s) => !s.is_archived).length}</div>
+        </div>
+        <div className="rounded-xl border border-slate-200/90 bg-slate-50 p-4 shadow-xs">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Archived</div>
+          <div className="mt-1 text-2xl font-bold text-slate-700">{suppliers.filter((s) => s.is_archived).length}</div>
+        </div>
       </div>
 
       {feedback && (
@@ -181,10 +189,10 @@ export function SuppliersClient({
         </label>
       </div>
 
-      <div className="table-card">
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <div className="table-scroll max-h-[calc(100vh-370px)] min-h-[240px] overflow-auto print:max-h-none print:overflow-visible">
           <table className="w-full text-left text-sm">
-            <thead className="table-head-dark">
+            <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-600 shadow-[0_1px_0_0_#e2e8f0]">
               <tr>
                 <th className="px-4 py-3">Code</th>
                 <th className="px-4 py-3">Supplier Name</th>

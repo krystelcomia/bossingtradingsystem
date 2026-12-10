@@ -75,9 +75,9 @@ export function AdminUsersClient({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="border-l-4 border-[#f97316] pl-3.5">
+        <div>
           <h1 className="text-2xl font-bold text-slate-900">User Management &amp; Backup</h1>
           <p className="text-sm text-slate-500">
             Manage employee accounts, role-based access control, and database JSON backups.
@@ -86,16 +86,16 @@ export function AdminUsersClient({
         <div className="flex flex-wrap gap-2">
           <a
             href="/api/admin/backup"
-            className="btn-secondary-pill"
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
           >
             <Download className="h-4 w-4" /> Download DB Backup
           </a>
           <button
             type="button"
             onClick={() => setModalOpen(true)}
-            className="btn-primary-orange"
+            className="inline-flex items-center gap-1.5 rounded-md bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700"
           >
-            <Plus className="h-4 w-4" /> Add New
+            <Plus className="h-4 w-4" /> Add Employee Account
           </button>
         </div>
       </div>
@@ -112,10 +112,10 @@ export function AdminUsersClient({
         </div>
       )}
 
-      <div className="table-card">
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <div className="table-scroll max-h-[calc(100vh-300px)] min-h-[240px] overflow-auto">
           <table className="w-full text-left text-sm">
-            <thead className="table-head-dark">
+            <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600 shadow-[0_1px_0_0_#e2e8f0]">
               <tr>
                 <th className="px-4 py-3">Name</th>
                 <th className="px-4 py-3">Email</th>

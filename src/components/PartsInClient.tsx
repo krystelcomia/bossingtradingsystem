@@ -12,9 +12,6 @@ import {
   Upload,
   FileSpreadsheet,
   FileText,
-  CheckCircle2,
-  Link2,
-  Boxes,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import type {
@@ -28,7 +25,6 @@ import { formatCurrency, formatDate } from '@/lib/utils';
 import { exportToExcel, exportToPdf } from '@/lib/export';
 import { StatusBadge } from './StatusBadge';
 import { ConfirmDialog } from './ConfirmDialog';
-import { KpiCard } from './KpiCard';
 
 interface InLine {
   item_id: string;
@@ -221,9 +217,9 @@ export function PartsInClient({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div className="no-print flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="border-l-4 border-[#f97316] pl-3.5">
+        <div>
           <h1 className="text-2xl font-bold text-slate-900">Parts In (Incoming Stock)</h1>
           <p className="text-sm text-slate-500">
             Receive purchased or returned parts and automatically update warehouse inventory.
@@ -256,7 +252,7 @@ export function PartsInClient({
                 }))
               )
             }
-            className="btn-secondary-pill"
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
             <FileSpreadsheet className="h-4 w-4 text-emerald-700" /> Excel
           </button>
@@ -283,14 +279,14 @@ export function PartsInClient({
                 }))
               )
             }
-            className="btn-secondary-pill"
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
             <FileText className="h-4 w-4 text-red-700" /> PDF
           </button>
           <button
             type="button"
             onClick={() => window.print()}
-            className="btn-secondary-pill"
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
             <Printer className="h-4 w-4" /> Print
           </button>
@@ -301,7 +297,7 @@ export function PartsInClient({
                 setIdempotencyKey(crypto.randomUUID());
                 setModalOpen(true);
               }}
-              className="btn-primary-orange"
+              className="inline-flex items-center gap-2 rounded-md bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700"
             >
               <Plus className="h-4 w-4" />
               Add New
@@ -311,11 +307,23 @@ export function PartsInClient({
       </div>
 
       {/* Summary Statistics */}
-      <div className="no-print grid grid-cols-2 gap-3.5 lg:grid-cols-4">
-        <KpiCard label="Total Receipts" value={partsInStats.total} icon={ArrowDownToLine} variant="orange" />
-        <KpiCard label="Confirmed" value={partsInStats.confirmed} icon={CheckCircle2} variant="dark" />
-        <KpiCard label="PO Linked" value={partsInStats.poLinked} icon={Link2} variant="orange" />
-        <KpiCard label="Units Received" value={`+${partsInStats.totalUnits}`} icon={Boxes} variant="dark" />
+      <div className="no-print grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-xs">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Receipts</div>
+          <div className="mt-1 text-2xl font-bold text-slate-900">{partsInStats.total}</div>
+        </div>
+        <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/50 p-4 shadow-xs">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-800">Confirmed</div>
+          <div className="mt-1 text-2xl font-bold text-emerald-900">{partsInStats.confirmed}</div>
+        </div>
+        <div className="rounded-xl border border-orange-200/80 bg-orange-50/50 p-4 shadow-xs">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-orange-800">PO Linked</div>
+          <div className="mt-1 text-2xl font-bold text-orange-900">{partsInStats.poLinked}</div>
+        </div>
+        <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-xs">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Units Received</div>
+          <div className="mt-1 text-2xl font-bold text-slate-900">+{partsInStats.totalUnits}</div>
+        </div>
       </div>
 
       {feedback && (
@@ -330,20 +338,20 @@ export function PartsInClient({
         </div>
       )}
 
-      <div className="no-print rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs">
+      <div className="no-print rounded-lg border border-slate-200 bg-white p-4">
         <div className="relative w-full sm:w-80">
-          <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-slate-400" />
+          <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by PIN #, PO #, DR #, or supplier..."
-            className="w-full rounded-full border border-slate-200 bg-slate-50/60 py-2 pl-10 pr-4 text-sm focus:border-orange-500 focus:bg-white focus:outline-none"
+            className="w-full rounded-md border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-orange-500 focus:outline-none"
           />
         </div>
       </div>
 
-      <div className="print-container table-card">
+      <div className="print-container overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <div className="hidden items-center gap-3 border-b border-slate-300 p-4 print:flex">
           <img
             src="/images/boss-logo.png"
@@ -357,7 +365,7 @@ export function PartsInClient({
         </div>
         <div className="table-scroll max-h-[calc(100vh-370px)] min-h-[240px] overflow-auto print:max-h-none print:overflow-visible">
           <table className="w-full text-left text-sm">
-            <thead className="table-head-dark">
+            <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-600 shadow-[0_1px_0_0_#e2e8f0]">
               <tr>
                 <th className="px-4 py-3">Reference #</th>
                 <th className="px-4 py-3">Date</th>

@@ -28,7 +28,6 @@ import type {
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { exportToExcel, exportToPdf } from '@/lib/export';
 import { StatusBadge } from './StatusBadge';
-import { KpiCard } from './KpiCard';
 
 type Tab = 'vehicles' | 'equipment' | 'rentals' | 'maintenance';
 
@@ -336,9 +335,9 @@ export function VehiclesClient({
   );
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="border-l-4 border-[#f97316] pl-3.5">
+        <div>
           <h1 className="text-2xl font-bold text-slate-900">Vehicle List &amp; Heavy Equipment</h1>
           <p className="text-sm text-slate-500">
             Manage company trucks, rentable heavy equipment, customer rentals, and maintenance history.
@@ -438,7 +437,7 @@ export function VehiclesClient({
                 );
               }
             }}
-            className="btn-secondary-pill"
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
             <FileSpreadsheet className="h-4 w-4 text-emerald-700" /> Excel
           </button>
@@ -523,14 +522,14 @@ export function VehiclesClient({
                 );
               }
             }}
-            className="btn-secondary-pill"
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
             <FileText className="h-4 w-4 text-red-700" /> PDF
           </button>
           <button
             type="button"
             onClick={() => window.print()}
-            className="btn-secondary-pill"
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
             <Printer className="h-4 w-4" /> Print
           </button>
@@ -540,7 +539,7 @@ export function VehiclesClient({
                 <button
                   type="button"
                   onClick={() => setAssetModal('vehicle')}
-                  className="btn-primary-orange"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-orange-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-orange-700"
                 >
                   <Plus className="h-4 w-4" /> Add New
                 </button>
@@ -549,7 +548,7 @@ export function VehiclesClient({
                 <button
                   type="button"
                   onClick={() => setAssetModal('equipment')}
-                  className="btn-primary-orange"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-orange-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-orange-700"
                 >
                   <Plus className="h-4 w-4" /> Add New
                 </button>
@@ -566,7 +565,7 @@ export function VehiclesClient({
                     }));
                     setRentalModal(true);
                   }}
-                  className="btn-primary-orange"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-orange-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-orange-700"
                 >
                   <Plus className="h-4 w-4" /> Add New
                 </button>
@@ -575,7 +574,7 @@ export function VehiclesClient({
                 <button
                   type="button"
                   onClick={() => setMaintModal(true)}
-                  className="btn-primary-orange"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-orange-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-orange-700"
                 >
                   <Plus className="h-4 w-4" /> Add New
                 </button>
@@ -585,24 +584,28 @@ export function VehiclesClient({
         </div>
       </div>
 
-      <div className="no-print grid grid-cols-2 gap-3.5 lg:grid-cols-4">
-        <KpiCard label="Company Vehicles" value={vehicles.length} icon={Truck} variant="orange" />
-        <KpiCard label="Heavy Equipment" value={equipment.length} icon={Tractor} variant="dark" />
-        <KpiCard
-          label="Active Rentals"
-          value={rentals.filter((r) => r.status === 'Active' || r.status === 'Overdue').length}
-          icon={CalendarCheck}
-          variant="orange"
-        />
-        <KpiCard
-          label="Under Maintenance"
-          value={
-            vehicles.filter((v) => v.status === 'Under Maintenance').length +
-            equipment.filter((e) => e.status === 'Under Maintenance').length
-          }
-          icon={Wrench}
-          variant="dark"
-        />
+      <div className="no-print grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-xs">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Company Vehicles</div>
+          <div className="mt-1 text-2xl font-bold text-slate-900">{vehicles.length}</div>
+        </div>
+        <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-xs">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Heavy Equipment</div>
+          <div className="mt-1 text-2xl font-bold text-slate-900">{equipment.length}</div>
+        </div>
+        <div className="rounded-xl border border-orange-200/80 bg-orange-50/50 p-4 shadow-xs">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-orange-800">Active Rentals</div>
+          <div className="mt-1 text-2xl font-bold text-orange-900">
+            {rentals.filter((r) => r.status === 'Active' || r.status === 'Overdue').length}
+          </div>
+        </div>
+        <div className="rounded-xl border border-amber-200/80 bg-amber-50/50 p-4 shadow-xs">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-amber-800">Under Maintenance</div>
+          <div className="mt-1 text-2xl font-bold text-amber-900">
+            {vehicles.filter((v) => v.status === 'Under Maintenance').length +
+              equipment.filter((e) => e.status === 'Under Maintenance').length}
+          </div>
+        </div>
       </div>
 
       {feedback && (
@@ -618,7 +621,7 @@ export function VehiclesClient({
       )}
 
       {/* Tabs + Search */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap gap-1.5">
           {[
             { id: 'vehicles', label: `Company Trucks (${vehicles.length})`, icon: Truck },
@@ -632,10 +635,10 @@ export function VehiclesClient({
                 key={t.id}
                 type="button"
                 onClick={() => setTab(t.id as Tab)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
                   tab === t.id
-                    ? 'bg-gradient-to-r from-[#f97316] to-[#ea580c] text-white shadow-xs'
-                    : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                    ? 'bg-[#1A1D21] text-white'
+                    : 'text-slate-600 hover:bg-slate-100'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" /> {t.label}
@@ -644,22 +647,22 @@ export function VehiclesClient({
           })}
         </div>
         <div className="relative w-full sm:w-64">
-          <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-slate-400" />
+          <Search className="absolute left-3 top-2 h-4 w-4 text-slate-400" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search..."
-            className="w-full rounded-full border border-slate-200 bg-slate-50/60 py-1.5 pl-10 pr-4 text-sm focus:border-orange-500 focus:bg-white focus:outline-none"
+            className="w-full rounded-md border border-slate-300 py-1.5 pl-9 pr-3 text-sm focus:border-orange-500 focus:outline-none"
           />
         </div>
       </div>
 
       {/* Tab Content */}
-      <div className="table-card">
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <div className="table-scroll max-h-[calc(100vh-380px)] min-h-[240px] overflow-auto print:max-h-none print:overflow-visible">
           {tab === 'vehicles' && (
             <table className="w-full text-left text-sm">
-              <thead className="table-head-dark">
+              <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600 shadow-[0_1px_0_0_#e2e8f0]">
                 <tr>
                   <th className="px-4 py-3">Unit ID</th>
                   <th className="px-4 py-3">Name &amp; Type</th>
@@ -693,7 +696,7 @@ export function VehiclesClient({
 
           {tab === 'equipment' && (
             <table className="w-full text-left text-sm">
-              <thead className="table-head-dark">
+              <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600 shadow-[0_1px_0_0_#e2e8f0]">
                 <tr>
                   <th className="px-4 py-3">Equip ID</th>
                   <th className="px-4 py-3">Name &amp; Type</th>
@@ -727,7 +730,7 @@ export function VehiclesClient({
 
           {tab === 'rentals' && (
             <table className="w-full text-left text-sm">
-              <thead className="table-head-dark">
+              <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600 shadow-[0_1px_0_0_#e2e8f0]">
                 <tr>
                   <th className="px-4 py-3">Rental #</th>
                   <th className="px-4 py-3">Equipment</th>
@@ -777,7 +780,7 @@ export function VehiclesClient({
 
           {tab === 'maintenance' && (
             <table className="w-full text-left text-sm">
-              <thead className="table-head-dark">
+              <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600 shadow-[0_1px_0_0_#e2e8f0]">
                 <tr>
                   <th className="px-4 py-3">Record #</th>
                   <th className="px-4 py-3">Unit</th>

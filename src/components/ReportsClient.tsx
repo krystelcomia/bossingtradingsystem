@@ -308,9 +308,9 @@ export function ReportsClient({ categories }: { categories: Category[] }) {
   const reportTitle = REPORT_OPTIONS.find((o) => o.id === reportType)?.label ?? 'Report';
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div className="no-print flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="border-l-4 border-[#f97316] pl-3.5">
+        <div>
           <h1 className="text-2xl font-bold text-slate-900">Reports Center</h1>
           <p className="text-sm text-slate-500">
             Generate, filter, print, and export operational reports to Excel or PDF.
@@ -320,14 +320,14 @@ export function ReportsClient({ categories }: { categories: Category[] }) {
           <button
             type="button"
             onClick={() => exportToExcel(reportType, reportTitle, columns, filteredRows)}
-            className="btn-secondary-pill"
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
             <FileSpreadsheet className="h-4 w-4 text-emerald-700" /> Export Excel
           </button>
           <button
             type="button"
             onClick={() => exportToPdf(reportType, reportTitle, 'BossTradingSystem Report', columns, filteredRows)}
-            className="btn-secondary-pill"
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
             <FileText className="h-4 w-4 text-red-700" /> Export PDF
           </button>
@@ -386,7 +386,7 @@ export function ReportsClient({ categories }: { categories: Category[] }) {
         </div>
       </div>
 
-      <div className="print-container table-card">
+      <div className="print-container overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
         <div className="flex items-center gap-3 border-b border-slate-200 bg-slate-50 px-4 py-3">
           <img
             src="/images/boss-logo.png"
@@ -402,7 +402,7 @@ export function ReportsClient({ categories }: { categories: Category[] }) {
         </div>
         <div className="table-scroll max-h-[calc(100vh-360px)] min-h-[240px] overflow-auto print:max-h-none print:overflow-visible">
           <table className="w-full text-left text-xs">
-            <thead className="table-head-dark">
+            <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 uppercase text-slate-600 shadow-[0_1px_0_0_#e2e8f0]">
               <tr>
                 {columns.map((c) => (
                   <th key={c.key} className="px-4 py-3">{c.header}</th>
