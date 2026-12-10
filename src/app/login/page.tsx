@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import {
   HardHat,
   Lock,
@@ -62,7 +61,6 @@ const FEATURES = [
 ];
 
 export default function LoginPage() {
-  const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -105,20 +103,8 @@ export default function LoginPage() {
       }
 
       if (data.user) {
-        const { data: profile } = await supabase
-          .from('user_profiles')
-          .select('is_active')
-          .eq('id', data.user.id)
-          .single();
-
-        if (profile && !profile.is_active) {
-          await supabase.auth.signOut();
-          setError('Your account has been deactivated. Contact an Administrator.');
-          return;
-        }
-
-        router.push('/dashboard');
-        router.refresh();
+        window.location.assign('/dashboard');
+        return;
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to sign in.');

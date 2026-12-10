@@ -26,7 +26,7 @@ export async function fetchAllInventoryItems<T>(
   onlyActive = false
 ): Promise<T[]> {
   return fetchAllRows<T>((from, to) => {
-    let q = supabase.from('inventory_items').select(select).order('name').range(from, to);
+    let q = supabase.from('inventory_items').select(select).order('item_code', { ascending: true }).range(from, to);
     if (onlyActive) q = q.eq('is_archived', false);
     return q as unknown as PromiseLike<{ data: T[] | null; error: { message: string } | null }>;
   });

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import {
   Plus,
   Search,
@@ -51,10 +51,10 @@ export function InventoryClient({
   const [categoryFilter, setCategoryFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [showArchived, setShowArchived] = useState(false);
-  const [sortField, setSortField] = useState<'name' | 'item_code' | 'quantity_on_hand'>('name');
+  const [sortField, setSortField] = useState<'name' | 'item_code' | 'quantity_on_hand'>('item_code');
   const [sortAsc, setSortAsc] = useState(true);
-  const [page, setPage] = useState(1);
-  const pageSize = 15;
+  const [visibleCount, setVisibleCount] = useState(100);
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<InventoryItem | null>(null);
@@ -114,14 +114,31 @@ export function InventoryClient({
           return sortAsc ? av - bv : bv - av;
         }
         return sortAsc
-          ? String(av).localeCompare(String(bv))
-          : String(bv).localeCompare(String(av));
+          ? String(av).localeCompare(String(bv), undefined, { numeric: true, sensitivity: 'base' })
+          : String(bv).localeCompare(String(av), undefined, { numeric: true, sensitivity: 'base' });
       });
   }, [items, search, categoryFilter, statusFilter, showArchived, sortField, sortAsc]);
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const safePage = Math.min(page, totalPages);
-  const paginated = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
+  useEffect(() => {
+    setVisibleCount(100);
+  }, [search, categoryFilter, statusFilter, showArchived, sortField, sortAsc]);
+
+  useEffect(() => {
+    const el = loadMoreRef.current;
+    if (!el || visibleCount >= filtered.length) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisibleCount((prev) => Math.min(prev + 120, filtered.length));
+        }
+      },
+      { rootMargin: '600px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [visibleCount, filtered.length]);
+
+  const visibleItems = filtered.slice(0, visibleCount);
 
   const reload = async () => {
     const supabase = createClient();
@@ -398,20 +415,14 @@ export function InventoryClient({
           <input
             type="text"
             value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(1);
-            }}
-            placeholder="Search by item name or code..."
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search by item name, part number, or item code..."
             className="w-full rounded-md border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-orange-500 focus:outline-none"
           />
         </div>
         <select
           value={categoryFilter}
-          onChange={(e) => {
-            setCategoryFilter(e.target.value);
-            setPage(1);
-          }}
+          onChange={(e) => setCategoryFilter(e.target.value)}
           className="rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none"
         >
           <option value="ALL">All Categories</option>
@@ -423,10 +434,7 @@ export function InventoryClient({
         </select>
         <select
           value={statusFilter}
-          onChange={(e) => {
-            setStatusFilter(e.target.value);
-            setPage(1);
-          }}
+          onChange={(e) => setStatusFilter(e.target.value)}
           className="rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none"
         >
           <option value="ALL">All Availability</option>
@@ -478,7 +486,7 @@ export function InventoryClient({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
-              {paginated.length === 0 ? (
+              {visibleItems.length === 0 ? (
                 <tr>
                   <td colSpan={9} className="px-4 py-10 text-center text-slate-500">
                     <Package className="mx-auto mb-2 h-6 w-6 text-slate-400" />
@@ -486,7 +494,7 @@ export function InventoryClient({
                   </td>
                 </tr>
               ) : (
-                paginated.map((item) => {
+                visibleItems.map((item) => {
                   const stockStatus = getStockStatus(item);
                   const rowHighlight =
                     stockStatus === 'Out of Stock'
@@ -573,31 +581,21 @@ export function InventoryClient({
           </table>
         </div>
 
-        <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">
+        <div ref={loadMoreRef} className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">
           <span>
-            Showing {paginated.length} of {filtered.length} items
+            Showing {visibleItems.length} of {filtered.length} items
           </span>
-          <div className="flex items-center gap-2">
+          {visibleCount < filtered.length ? (
             <button
               type="button"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => p - 1)}
-              className="rounded border border-slate-300 bg-white px-2.5 py-1 disabled:opacity-40"
+              onClick={() => setVisibleCount(filtered.length)}
+              className="rounded border border-slate-300 bg-white px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-100"
             >
-              Prev
+              Show All ({filtered.length})
             </button>
-            <span>
-              Page {page} of {totalPages}
-            </span>
-            <button
-              type="button"
-              disabled={page >= totalPages}
-              onClick={() => setPage((p) => p + 1)}
-              className="rounded border border-slate-300 bg-white px-2.5 py-1 disabled:opacity-40"
-            >
-              Next
-            </button>
-          </div>
+          ) : (
+            <span className="font-medium text-slate-500">All records loaded</span>
+          )}
         </div>
       </div>
 
