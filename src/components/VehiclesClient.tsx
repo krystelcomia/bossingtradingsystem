@@ -16,6 +16,15 @@ import {
   Printer,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import {
+  FormModal,
+  FormSection,
+  FORM_CANCEL_BTN_CLS,
+  FORM_FOOTER_CLS,
+  FORM_INPUT_CLS,
+  FORM_LABEL_CLS,
+  FORM_SUBMIT_BTN_CLS,
+} from '@/components/FormModal';
 import type {
   AssetStatus,
   Equipment,
@@ -841,219 +850,370 @@ export function VehiclesClient({
       </div>
 
       {/* Register Vehicle / Equipment Modal */}
-      {assetModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="w-full max-w-xl rounded-lg border border-slate-200 bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-              <h2 className="text-base font-semibold">
-                {assetModal === 'vehicle' ? 'Register Company Truck / Vehicle' : 'Register Heavy Equipment'}
-              </h2>
-              <button type="button" onClick={() => setAssetModal(null)}><X className="h-4 w-4 text-slate-400" /></button>
-            </div>
-            <form onSubmit={handleSaveAsset} className="grid grid-cols-1 gap-3 p-5 sm:grid-cols-2">
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Asset ID *</label>
-                <input required value={assetForm.asset_code} onChange={(e) => setAssetForm({ ...assetForm, asset_code: e.target.value })} placeholder={assetModal === 'vehicle' ? 'TRK-005' : 'EQP-005'} className="w-full rounded border border-slate-300 px-3 py-2 text-sm uppercase" />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Name *</label>
-                <input required value={assetForm.name} onChange={(e) => setAssetForm({ ...assetForm, name: e.target.value })} className="w-full rounded border border-slate-300 px-3 py-2 text-sm" />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Type *</label>
-                <input required value={assetForm.type} onChange={(e) => setAssetForm({ ...assetForm, type: e.target.value })} placeholder={assetModal === 'vehicle' ? '10-Wheeler Dump Truck' : 'Crawler Excavator'} className="w-full rounded border border-slate-300 px-3 py-2 text-sm" />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Brand</label>
-                <input value={assetForm.brand} onChange={(e) => setAssetForm({ ...assetForm, brand: e.target.value })} className="w-full rounded border border-slate-300 px-3 py-2 text-sm" />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Model</label>
-                <input value={assetForm.model} onChange={(e) => setAssetForm({ ...assetForm, model: e.target.value })} className="w-full rounded border border-slate-300 px-3 py-2 text-sm" />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Plate Number</label>
-                <input value={assetForm.plate_number} onChange={(e) => setAssetForm({ ...assetForm, plate_number: e.target.value })} className="w-full rounded border border-slate-300 px-3 py-2 text-sm" />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Serial Number</label>
-                <input value={assetForm.serial_number} onChange={(e) => setAssetForm({ ...assetForm, serial_number: e.target.value })} className="w-full rounded border border-slate-300 px-3 py-2 text-sm" />
-              </div>
-              {assetModal === 'equipment' && (
+      <FormModal
+        open={Boolean(assetModal)}
+        onClose={() => setAssetModal(null)}
+        icon={assetModal === 'vehicle' ? <Truck className="h-6 w-6" /> : <Tractor className="h-6 w-6" />}
+        eyebrow="Fleet & Assets • Registration"
+        titleLead="Register"
+        titleAccent={assetModal === 'vehicle' ? 'Company Truck / Vehicle' : 'Heavy Equipment'}
+        subtitle={
+          assetModal === 'vehicle'
+            ? 'Add a company truck or service vehicle with plate and serial tracking.'
+            : 'Register rentable heavy equipment with serial details and daily rental rate.'
+        }
+        maxWidth="xl"
+      >
+        <form onSubmit={handleSaveAsset}>
+          <div className="space-y-4 p-6">
+            <FormSection
+              title="Unit Identification"
+              icon={assetModal === 'vehicle' ? <Truck className="h-3.5 w-3.5" /> : <Tractor className="h-3.5 w-3.5" />}
+            >
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">Daily Rental Rate (PHP)</label>
-                  <input type="number" min={0} value={assetForm.daily_rate} onChange={(e) => setAssetForm({ ...assetForm, daily_rate: Number(e.target.value) })} className="w-full rounded border border-slate-300 px-3 py-2 text-sm" />
+                  <label className={FORM_LABEL_CLS}>Asset ID *</label>
+                  <input
+                    required
+                    value={assetForm.asset_code}
+                    onChange={(e) => setAssetForm({ ...assetForm, asset_code: e.target.value })}
+                    placeholder={assetModal === 'vehicle' ? 'TRK-005' : 'EQP-005'}
+                    className={`${FORM_INPUT_CLS} uppercase`}
+                  />
                 </div>
-              )}
-              <div className="sm:col-span-2 flex justify-end gap-2 pt-3">
-                <button type="button" onClick={() => setAssetModal(null)} className="rounded-md border border-slate-300 px-4 py-2 text-sm">Cancel</button>
-                <button type="submit" disabled={saving} className="rounded-md bg-orange-600 px-4 py-2 text-sm font-semibold text-white">Save</button>
+                <div>
+                  <label className={FORM_LABEL_CLS}>Name *</label>
+                  <input
+                    required
+                    value={assetForm.name}
+                    onChange={(e) => setAssetForm({ ...assetForm, name: e.target.value })}
+                    placeholder={assetModal === 'vehicle' ? 'e.g. Howo 10W Dump Truck' : 'e.g. Komatsu PC200'}
+                    className={FORM_INPUT_CLS}
+                  />
+                </div>
+                <div>
+                  <label className={FORM_LABEL_CLS}>Type *</label>
+                  <input
+                    required
+                    value={assetForm.type}
+                    onChange={(e) => setAssetForm({ ...assetForm, type: e.target.value })}
+                    placeholder={assetModal === 'vehicle' ? '10-Wheeler Dump Truck' : 'Crawler Excavator'}
+                    className={FORM_INPUT_CLS}
+                  />
+                </div>
+                <div>
+                  <label className={FORM_LABEL_CLS}>Brand</label>
+                  <input
+                    value={assetForm.brand}
+                    onChange={(e) => setAssetForm({ ...assetForm, brand: e.target.value })}
+                    className={FORM_INPUT_CLS}
+                  />
+                </div>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
+            </FormSection>
 
-      {/* New Rental Modal */}
-      {rentalModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="w-full max-w-xl rounded-lg border border-slate-200 bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-              <h2 className="text-base font-semibold">Release Heavy Equipment for Rental</h2>
-              <button type="button" onClick={() => setRentalModal(false)}><X className="h-4 w-4 text-slate-400" /></button>
-            </div>
-            <form onSubmit={handleCreateRental} className="grid grid-cols-1 gap-3 p-5 sm:grid-cols-2">
-              <div className="sm:col-span-2">
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Equipment *</label>
-                <select
-                  required
-                  value={rentalForm.equipment_id}
-                  onChange={(e) => {
-                    const eq = equipment.find((x) => x.id === e.target.value);
-                    setRentalForm({ ...rentalForm, equipment_id: e.target.value, daily_rate: eq?.daily_rate ?? 0 });
-                  }}
-                  className="w-full rounded border border-slate-300 px-3 py-2 text-sm"
-                >
-                  {equipment.map((eq) => (
-                    <option key={eq.id} value={eq.id}>
-                      {eq.asset_code} — {eq.name} ({eq.status})
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Customer Name *</label>
-                <input required value={rentalForm.customer_name} onChange={(e) => setRentalForm({ ...rentalForm, customer_name: e.target.value })} className="w-full rounded border border-slate-300 px-3 py-2 text-sm" />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Contact Phone</label>
-                <input value={rentalForm.customer_contact} onChange={(e) => setRentalForm({ ...rentalForm, customer_contact: e.target.value })} className="w-full rounded border border-slate-300 px-3 py-2 text-sm" />
-              </div>
-              <div className="sm:col-span-2">
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Project Site</label>
-                <input value={rentalForm.project_site} onChange={(e) => setRentalForm({ ...rentalForm, project_site: e.target.value })} className="w-full rounded border border-slate-300 px-3 py-2 text-sm" />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Rental Date *</label>
-                <input type="date" required value={rentalForm.rental_date} onChange={(e) => setRentalForm({ ...rentalForm, rental_date: e.target.value })} className="w-full rounded border border-slate-300 px-3 py-2 text-sm" />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Expected Return *</label>
-                <input type="date" required value={rentalForm.expected_return_date} onChange={(e) => setRentalForm({ ...rentalForm, expected_return_date: e.target.value })} className="w-full rounded border border-slate-300 px-3 py-2 text-sm" />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Daily Rate (PHP)</label>
-                <input type="number" min={0} value={rentalForm.daily_rate} onChange={(e) => setRentalForm({ ...rentalForm, daily_rate: Number(e.target.value) })} className="w-full rounded border border-slate-300 px-3 py-2 text-sm" />
-              </div>
-              <div className="sm:col-span-2 flex justify-end gap-2 pt-3">
-                <button type="button" onClick={() => setRentalModal(false)} className="rounded-md border border-slate-300 px-4 py-2 text-sm">Cancel</button>
-                <button type="submit" disabled={saving} className="rounded-md bg-orange-600 px-4 py-2 text-sm font-semibold text-white">Confirm Rental</button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Maintenance Modal */}
-      {maintModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="w-full max-w-lg rounded-lg border border-slate-200 bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-              <h2 className="text-base font-semibold">Log Maintenance / Repair</h2>
-              <button type="button" onClick={() => setMaintModal(false)}><X className="h-4 w-4 text-slate-400" /></button>
-            </div>
-            <form onSubmit={handleCreateMaint} className="space-y-3 p-5">
-              <div className="grid grid-cols-2 gap-3">
+            <FormSection title="Specifications & Tracking">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">Asset Category</label>
-                  <select value={maintForm.asset_category} onChange={(e) => setMaintForm({ ...maintForm, asset_category: e.target.value as 'Vehicle' | 'Equipment' })} className="w-full rounded border border-slate-300 px-3 py-2 text-sm">
-                    <option value="Vehicle">Company Truck</option>
-                    <option value="Equipment">Heavy Equipment</option>
-                  </select>
+                  <label className={FORM_LABEL_CLS}>Model</label>
+                  <input
+                    value={assetForm.model}
+                    onChange={(e) => setAssetForm({ ...assetForm, model: e.target.value })}
+                    className={FORM_INPUT_CLS}
+                  />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">Select Unit</label>
-                  {maintForm.asset_category === 'Vehicle' ? (
-                    <select value={maintForm.vehicle_id} onChange={(e) => setMaintForm({ ...maintForm, vehicle_id: e.target.value })} className="w-full rounded border border-slate-300 px-3 py-2 text-sm">
-                      {vehicles.map((v) => <option key={v.id} value={v.id}>{v.asset_code} — {v.name}</option>)}
-                    </select>
-                  ) : (
-                    <select value={maintForm.equipment_id} onChange={(e) => setMaintForm({ ...maintForm, equipment_id: e.target.value })} className="w-full rounded border border-slate-300 px-3 py-2 text-sm">
-                      {equipment.map((eq) => <option key={eq.id} value={eq.id}>{eq.asset_code} — {eq.name}</option>)}
-                    </select>
-                  )}
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">Type</label>
-                  <select value={maintForm.maintenance_type} onChange={(e) => setMaintForm({ ...maintForm, maintenance_type: e.target.value as typeof maintForm.maintenance_type })} className="w-full rounded border border-slate-300 px-3 py-2 text-sm">
-                    <option value="Preventive">Preventive</option>
-                    <option value="Repair">Repair</option>
-                    <option value="Inspection">Inspection</option>
-                    <option value="Overhaul">Overhaul</option>
-                  </select>
+                  <label className={FORM_LABEL_CLS}>Plate Number</label>
+                  <input
+                    value={assetForm.plate_number}
+                    onChange={(e) => setAssetForm({ ...assetForm, plate_number: e.target.value })}
+                    className={FORM_INPUT_CLS}
+                  />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">Estimated Cost</label>
-                  <input type="number" min={0} value={maintForm.cost} onChange={(e) => setMaintForm({ ...maintForm, cost: Number(e.target.value) })} className="w-full rounded border border-slate-300 px-3 py-2 text-sm" />
+                  <label className={FORM_LABEL_CLS}>Serial Number</label>
+                  <input
+                    value={assetForm.serial_number}
+                    onChange={(e) => setAssetForm({ ...assetForm, serial_number: e.target.value })}
+                    className={FORM_INPUT_CLS}
+                  />
                 </div>
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Work Description *</label>
-                <textarea required rows={2} value={maintForm.description} onChange={(e) => setMaintForm({ ...maintForm, description: e.target.value })} className="w-full rounded border border-slate-300 px-3 py-2 text-sm" />
-              </div>
-              <div className="flex justify-end gap-2 pt-2">
-                <button type="button" onClick={() => setMaintModal(false)} className="rounded-md border border-slate-300 px-4 py-2 text-sm">Cancel</button>
-                <button type="submit" disabled={saving} className="rounded-md bg-orange-600 px-4 py-2 text-sm font-semibold text-white">Save Maintenance</button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Asset Profile Modal */}
-      {profileAsset && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-lg border border-slate-200 bg-white p-5 shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-              <div>
-                <div className="font-mono text-xs font-semibold text-orange-600">{profileAsset.data.asset_code}</div>
-                <h2 className="text-lg font-bold text-slate-900">{profileAsset.data.name}</h2>
-              </div>
-              <button type="button" onClick={() => setProfileAsset(null)}><X className="h-4 w-4 text-slate-400" /></button>
-            </div>
-            <div className="mt-4 space-y-4">
-              <div className="grid grid-cols-2 gap-3 rounded bg-slate-50 p-3 text-xs sm:grid-cols-3">
-                <div><span className="text-slate-500">Brand:</span> <strong>{profileAsset.data.brand || '—'}</strong></div>
-                <div><span className="text-slate-500">Model:</span> <strong>{profileAsset.data.model || '—'}</strong></div>
-                <div><span className="text-slate-500">Serial:</span> <strong>{profileAsset.data.serial_number || '—'}</strong></div>
-              </div>
-              <div>
-                <h3 className="mb-2 text-sm font-semibold text-slate-800">Parts Issued to This Unit</h3>
-                {assetPartsOut.length === 0 ? (
-                  <p className="text-xs text-slate-500">No parts issued to this unit yet.</p>
-                ) : (
-                  <div className="space-y-2">
-                    {assetPartsOut.map((po) => (
-                      <div key={po.id} className="rounded border border-slate-200 p-2.5 text-xs">
-                        <div className="flex justify-between font-semibold">
-                          <span className="font-mono">{po.reference_no}</span>
-                          <span>{formatDate(po.issued_date)}</span>
-                        </div>
-                        <div className="mt-1 text-slate-600">Purpose: {po.purpose}</div>
-                        <div className="mt-1 text-slate-800">
-                          {(po.items ?? []).map((it) => `${it.quantity} ${it.item?.unit} ${it.item?.name}`).join(', ')}
-                        </div>
-                      </div>
-                    ))}
+                {assetModal === 'equipment' && (
+                  <div>
+                    <label className={FORM_LABEL_CLS}>Daily Rental Rate (PHP)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={assetForm.daily_rate}
+                      onChange={(e) => setAssetForm({ ...assetForm, daily_rate: Number(e.target.value) })}
+                      className={FORM_INPUT_CLS}
+                    />
                   </div>
                 )}
               </div>
+            </FormSection>
+          </div>
+          <div className={FORM_FOOTER_CLS}>
+            <button type="button" onClick={() => setAssetModal(null)} className={FORM_CANCEL_BTN_CLS}>
+              Cancel
+            </button>
+            <button type="submit" disabled={saving} className={FORM_SUBMIT_BTN_CLS}>
+              {assetModal === 'vehicle' ? <Truck className="h-4 w-4" /> : <Tractor className="h-4 w-4" />}
+              {saving ? 'Saving...' : 'Save Asset'}
+            </button>
+          </div>
+        </form>
+      </FormModal>
+
+      {/* New Rental Modal */}
+      <FormModal
+        open={rentalModal}
+        onClose={() => setRentalModal(false)}
+        icon={<CalendarCheck className="h-6 w-6" />}
+        eyebrow="Fleet Operations • Rentals"
+        titleLead="Release"
+        titleAccent="Heavy Equipment"
+        subtitle="Assign heavy equipment to a customer project site with automatic availability tracking."
+        maxWidth="xl"
+      >
+        <form onSubmit={handleCreateRental}>
+          <div className="space-y-4 p-6">
+            <FormSection title="Equipment & Customer" icon={<Tractor className="h-3.5 w-3.5" />}>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                  <label className={FORM_LABEL_CLS}>Equipment *</label>
+                  <select
+                    required
+                    value={rentalForm.equipment_id}
+                    onChange={(e) => {
+                      const eq = equipment.find((x) => x.id === e.target.value);
+                      setRentalForm({ ...rentalForm, equipment_id: e.target.value, daily_rate: eq?.daily_rate ?? 0 });
+                    }}
+                    className={FORM_INPUT_CLS}
+                  >
+                    {equipment.map((eq) => (
+                      <option key={eq.id} value={eq.id}>
+                        {eq.asset_code} — {eq.name} ({eq.status})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className={FORM_LABEL_CLS}>Customer Name *</label>
+                  <input
+                    required
+                    value={rentalForm.customer_name}
+                    onChange={(e) => setRentalForm({ ...rentalForm, customer_name: e.target.value })}
+                    className={FORM_INPUT_CLS}
+                  />
+                </div>
+                <div>
+                  <label className={FORM_LABEL_CLS}>Contact Phone</label>
+                  <input
+                    value={rentalForm.customer_contact}
+                    onChange={(e) => setRentalForm({ ...rentalForm, customer_contact: e.target.value })}
+                    className={FORM_INPUT_CLS}
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className={FORM_LABEL_CLS}>Project Site</label>
+                  <input
+                    value={rentalForm.project_site}
+                    onChange={(e) => setRentalForm({ ...rentalForm, project_site: e.target.value })}
+                    placeholder="Site address or project name"
+                    className={FORM_INPUT_CLS}
+                  />
+                </div>
+              </div>
+            </FormSection>
+
+            <FormSection title="Rental Schedule & Rate" icon={<CalendarCheck className="h-3.5 w-3.5" />}>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div>
+                  <label className={FORM_LABEL_CLS}>Rental Date *</label>
+                  <input
+                    type="date"
+                    required
+                    value={rentalForm.rental_date}
+                    onChange={(e) => setRentalForm({ ...rentalForm, rental_date: e.target.value })}
+                    className={FORM_INPUT_CLS}
+                  />
+                </div>
+                <div>
+                  <label className={FORM_LABEL_CLS}>Expected Return *</label>
+                  <input
+                    type="date"
+                    required
+                    value={rentalForm.expected_return_date}
+                    onChange={(e) => setRentalForm({ ...rentalForm, expected_return_date: e.target.value })}
+                    className={FORM_INPUT_CLS}
+                  />
+                </div>
+                <div>
+                  <label className={FORM_LABEL_CLS}>Daily Rate (PHP)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={rentalForm.daily_rate}
+                    onChange={(e) => setRentalForm({ ...rentalForm, daily_rate: Number(e.target.value) })}
+                    className={FORM_INPUT_CLS}
+                  />
+                </div>
+              </div>
+            </FormSection>
+          </div>
+          <div className={FORM_FOOTER_CLS}>
+            <button type="button" onClick={() => setRentalModal(false)} className={FORM_CANCEL_BTN_CLS}>
+              Cancel
+            </button>
+            <button type="submit" disabled={saving} className={FORM_SUBMIT_BTN_CLS}>
+              <CalendarCheck className="h-4 w-4" />
+              {saving ? 'Confirming...' : 'Confirm Rental'}
+            </button>
+          </div>
+        </form>
+      </FormModal>
+
+      {/* Maintenance Modal */}
+      <FormModal
+        open={maintModal}
+        onClose={() => setMaintModal(false)}
+        icon={<Wrench className="h-6 w-6" />}
+        eyebrow="Fleet Maintenance • Service Log"
+        titleLead="Log"
+        titleAccent="Maintenance / Repair"
+        subtitle="Schedule or record preventive maintenance, repairs, and unit inspections."
+        maxWidth="lg"
+      >
+        <form onSubmit={handleCreateMaint}>
+          <div className="space-y-4 p-6">
+            <FormSection title="Unit & Service Type" icon={<Wrench className="h-3.5 w-3.5" />}>
+              <div className="space-y-3.5">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className={FORM_LABEL_CLS}>Asset Category</label>
+                    <select
+                      value={maintForm.asset_category}
+                      onChange={(e) => setMaintForm({ ...maintForm, asset_category: e.target.value as 'Vehicle' | 'Equipment' })}
+                      className={FORM_INPUT_CLS}
+                    >
+                      <option value="Vehicle">Company Truck</option>
+                      <option value="Equipment">Heavy Equipment</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className={FORM_LABEL_CLS}>Select Unit</label>
+                    {maintForm.asset_category === 'Vehicle' ? (
+                      <select
+                        value={maintForm.vehicle_id}
+                        onChange={(e) => setMaintForm({ ...maintForm, vehicle_id: e.target.value })}
+                        className={FORM_INPUT_CLS}
+                      >
+                        {vehicles.map((v) => <option key={v.id} value={v.id}>{v.asset_code} — {v.name}</option>)}
+                      </select>
+                    ) : (
+                      <select
+                        value={maintForm.equipment_id}
+                        onChange={(e) => setMaintForm({ ...maintForm, equipment_id: e.target.value })}
+                        className={FORM_INPUT_CLS}
+                      >
+                        {equipment.map((eq) => <option key={eq.id} value={eq.id}>{eq.asset_code} — {eq.name}</option>)}
+                      </select>
+                    )}
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className={FORM_LABEL_CLS}>Type</label>
+                    <select
+                      value={maintForm.maintenance_type}
+                      onChange={(e) => setMaintForm({ ...maintForm, maintenance_type: e.target.value as typeof maintForm.maintenance_type })}
+                      className={FORM_INPUT_CLS}
+                    >
+                      <option value="Preventive">Preventive</option>
+                      <option value="Repair">Repair</option>
+                      <option value="Inspection">Inspection</option>
+                      <option value="Overhaul">Overhaul</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className={FORM_LABEL_CLS}>Estimated Cost</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={maintForm.cost}
+                      onChange={(e) => setMaintForm({ ...maintForm, cost: Number(e.target.value) })}
+                      className={FORM_INPUT_CLS}
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className={FORM_LABEL_CLS}>Work Description *</label>
+                  <textarea
+                    required
+                    rows={2}
+                    value={maintForm.description}
+                    onChange={(e) => setMaintForm({ ...maintForm, description: e.target.value })}
+                    placeholder="Describe the repair or preventive maintenance work..."
+                    className={FORM_INPUT_CLS}
+                  />
+                </div>
+              </div>
+            </FormSection>
+          </div>
+          <div className={FORM_FOOTER_CLS}>
+            <button type="button" onClick={() => setMaintModal(false)} className={FORM_CANCEL_BTN_CLS}>
+              Cancel
+            </button>
+            <button type="submit" disabled={saving} className={FORM_SUBMIT_BTN_CLS}>
+              <Wrench className="h-4 w-4" />
+              {saving ? 'Saving...' : 'Save Maintenance'}
+            </button>
+          </div>
+        </form>
+      </FormModal>
+
+      {/* Asset Profile Modal */}
+      <FormModal
+        open={Boolean(profileAsset)}
+        onClose={() => setProfileAsset(null)}
+        icon={profileAsset?.kind === 'vehicle' ? <Truck className="h-6 w-6" /> : <Tractor className="h-6 w-6" />}
+        eyebrow={`Asset Profile • ${profileAsset?.data.asset_code ?? ''}`}
+        titleLead={profileAsset?.data.name ?? ''}
+        subtitle="Registered specifications and parts issuance history."
+        maxWidth="2xl"
+      >
+        {profileAsset && (
+          <div className="space-y-4 p-6">
+            <div className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs sm:grid-cols-3">
+              <div><span className="text-slate-500">Brand:</span> <strong className="text-slate-900">{profileAsset.data.brand || '—'}</strong></div>
+              <div><span className="text-slate-500">Model:</span> <strong className="text-slate-900">{profileAsset.data.model || '—'}</strong></div>
+              <div><span className="text-slate-500">Serial:</span> <strong className="text-slate-900">{profileAsset.data.serial_number || '—'}</strong></div>
+            </div>
+            <div>
+              <h3 className="mb-2 text-sm font-semibold text-slate-800">Parts Issued to This Unit</h3>
+              {assetPartsOut.length === 0 ? (
+                <p className="text-xs text-slate-500">No parts issued to this unit yet.</p>
+              ) : (
+                <div className="space-y-2">
+                  {assetPartsOut.map((po) => (
+                    <div key={po.id} className="rounded-xl border border-slate-200 bg-slate-50/50 p-3 text-xs">
+                      <div className="flex justify-between font-semibold">
+                        <span className="font-mono text-orange-700">{po.reference_no}</span>
+                        <span className="text-slate-500">{formatDate(po.issued_date)}</span>
+                      </div>
+                      <div className="mt-1 text-slate-600">Purpose: {po.purpose}</div>
+                      <div className="mt-1 font-medium text-slate-800">
+                        {(po.items ?? []).map((it) => `${it.quantity} ${it.item?.unit} ${it.item?.name}`).join(', ')}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </FormModal>
     </div>
   );
 }

@@ -19,6 +19,15 @@ import {
   XCircle,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import {
+  FormModal,
+  FormSection,
+  FORM_CANCEL_BTN_CLS,
+  FORM_FOOTER_CLS,
+  FORM_INPUT_CLS,
+  FORM_LABEL_CLS,
+  FORM_SUBMIT_BTN_CLS,
+} from '@/components/FormModal';
 import { fetchAllInventoryItems } from '@/lib/supabase/queries';
 import type {
   Category,
@@ -635,218 +644,232 @@ export function InventoryClient({
       </div>
 
       {/* Add / Edit Modal */}
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-              <h2 className="text-base font-semibold text-slate-900">
-                {editing ? 'Edit Part / Inventory Item' : 'Add New Part'}
-              </h2>
-              <button type="button" onClick={() => setModalOpen(false)} className="rounded p-1 text-slate-400 hover:bg-slate-100">
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <form onSubmit={handleSave} className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2">
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Item Code *</label>
-                <input
-                  required
-                  value={form.item_code}
-                  onChange={(e) => setForm({ ...form, item_code: e.target.value })}
-                  placeholder="PRT-1005"
-                  className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm uppercase focus:border-orange-500 focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Item Name *</label>
-                <input
-                  required
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Category *</label>
-                <select
-                  required
-                  value={form.category_id}
-                  onChange={(e) => setForm({ ...form, category_id: e.target.value })}
-                  className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none"
-                >
-                  {categories.filter((c) => !c.is_archived || c.id === form.category_id).map((c) => (
-                    <option key={c.id} value={c.id}>{c.name}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Unit of Measurement *</label>
-                <select
-                  value={form.unit}
-                  onChange={(e) => setForm({ ...form, unit: e.target.value })}
-                  className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none"
-                >
-                  {UNITS.map((u) => (
-                    <option key={u} value={u}>{u}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Minimum Stock Level *</label>
-                <input
-                  type="number"
-                  min={0}
-                  step="0.01"
-                  required
-                  value={form.min_stock_level}
-                  onChange={(e) => setForm({ ...form, min_stock_level: Number(e.target.value) })}
-                  className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Preferred Supplier</label>
-                <select
-                  value={form.preferred_supplier_id}
-                  onChange={(e) => setForm({ ...form, preferred_supplier_id: e.target.value })}
-                  className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none"
-                >
-                  <option value="">None</option>
-                  {suppliers.filter((s) => !s.is_archived).map((s) => (
-                    <option key={s.id} value={s.id}>{s.name}</option>
-                  ))}
-                </select>
-              </div>
-              {!editing && (
+      <FormModal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        icon={<Boxes className="h-6 w-6" />}
+        eyebrow="Warehouse • Master Catalog"
+        titleLead={editing ? 'Edit' : 'Add New'}
+        titleAccent="Part / Item"
+        subtitle={
+          editing
+            ? 'Update item specifications, stock thresholds, and preferred supplier.'
+            : 'Register a new spare part or supply item into the master inventory.'
+        }
+        maxWidth="2xl"
+      >
+        <form onSubmit={handleSave}>
+          <div className="space-y-4 p-6">
+            <FormSection title="Part Identification" icon={<Package className="h-3.5 w-3.5" />}>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">Initial Quantity</label>
+                  <label className={FORM_LABEL_CLS}>Item Code *</label>
+                  <input
+                    required
+                    value={form.item_code}
+                    onChange={(e) => setForm({ ...form, item_code: e.target.value })}
+                    placeholder="PRT-1005"
+                    className={`${FORM_INPUT_CLS} uppercase`}
+                  />
+                </div>
+                <div>
+                  <label className={FORM_LABEL_CLS}>Item Name *</label>
+                  <input
+                    required
+                    value={form.name}
+                    onChange={(e) => setForm({ ...form, name: e.target.value })}
+                    placeholder="e.g. Hydraulic Oil Filter"
+                    className={FORM_INPUT_CLS}
+                  />
+                </div>
+                <div>
+                  <label className={FORM_LABEL_CLS}>Category *</label>
+                  <select
+                    required
+                    value={form.category_id}
+                    onChange={(e) => setForm({ ...form, category_id: e.target.value })}
+                    className={FORM_INPUT_CLS}
+                  >
+                    {categories.filter((c) => !c.is_archived || c.id === form.category_id).map((c) => (
+                      <option key={c.id} value={c.id}>{c.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className={FORM_LABEL_CLS}>Unit of Measurement *</label>
+                  <select
+                    value={form.unit}
+                    onChange={(e) => setForm({ ...form, unit: e.target.value })}
+                    className={FORM_INPUT_CLS}
+                  >
+                    {UNITS.map((u) => (
+                      <option key={u} value={u}>{u}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            </FormSection>
+
+            <FormSection title="Stock & Pricing Controls" icon={<AlertTriangle className="h-3.5 w-3.5" />}>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className={FORM_LABEL_CLS}>Minimum Stock Level *</label>
                   <input
                     type="number"
                     min={0}
                     step="0.01"
-                    value={form.quantity_on_hand}
-                    onChange={(e) => setForm({ ...form, quantity_on_hand: Number(e.target.value) })}
-                    className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none"
+                    required
+                    value={form.min_stock_level}
+                    onChange={(e) => setForm({ ...form, min_stock_level: Number(e.target.value) })}
+                    className={FORM_INPUT_CLS}
                   />
                 </div>
-              )}
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Reference Unit Cost (PHP)</label>
-                <input
-                  type="number"
-                  min={0}
-                  step="0.01"
-                  value={form.unit_cost}
-                  onChange={(e) => setForm({ ...form, unit_cost: Number(e.target.value) })}
-                  className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Warehouse Rack / Location</label>
-                <input
-                  value={form.location}
-                  onChange={(e) => setForm({ ...form, location: e.target.value })}
-                  placeholder="Rack A-01"
-                  className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none"
-                />
-              </div>
-              <div className="sm:col-span-2">
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Description</label>
-                <textarea
-                  rows={2}
-                  value={form.description}
-                  onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none"
-                />
-              </div>
-              <div className="flex justify-end gap-2 pt-2 sm:col-span-2">
-                <button type="button" onClick={() => setModalOpen(false)} className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700">
-                  Cancel
-                </button>
-                <button type="submit" disabled={saving} className="rounded-md bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700 disabled:opacity-50">
-                  {saving ? 'Saving...' : 'Save Part'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Item Details & Transaction History Modal */}
-      {detailItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-              <div>
-                <div className="font-mono text-xs font-semibold text-orange-600">{detailItem.item_code}</div>
-                <h2 className="text-lg font-bold text-slate-900">{detailItem.name}</h2>
-              </div>
-              <button type="button" onClick={() => setDetailItem(null)} className="rounded p-1 text-slate-400 hover:bg-slate-100">
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <div className="space-y-4 p-5">
-              <div className="grid grid-cols-2 gap-3 rounded-lg bg-slate-50 p-4 text-sm sm:grid-cols-4">
                 <div>
-                  <div className="text-xs text-slate-500">On Hand</div>
-                  <div className="font-bold text-slate-900">{formatNumber(detailItem.quantity_on_hand)} {detailItem.unit}</div>
+                  <label className={FORM_LABEL_CLS}>Preferred Supplier</label>
+                  <select
+                    value={form.preferred_supplier_id}
+                    onChange={(e) => setForm({ ...form, preferred_supplier_id: e.target.value })}
+                    className={FORM_INPUT_CLS}
+                  >
+                    <option value="">None</option>
+                    {suppliers.filter((s) => !s.is_archived).map((s) => (
+                      <option key={s.id} value={s.id}>{s.name}</option>
+                    ))}
+                  </select>
                 </div>
-                <div>
-                  <div className="text-xs text-slate-500">Min Stock</div>
-                  <div className="font-semibold text-slate-800">{formatNumber(detailItem.min_stock_level)} {detailItem.unit}</div>
-                </div>
-                <div>
-                  <div className="text-xs text-slate-500">Unit Cost</div>
-                  <div className="font-semibold text-slate-800">{formatCurrency(detailItem.unit_cost)}</div>
-                </div>
-                <div>
-                  <div className="text-xs text-slate-500">Location</div>
-                  <div className="font-semibold text-slate-800">{detailItem.location || '—'}</div>
-                </div>
-              </div>
-
-              <div>
-                <h3 className="mb-2 text-sm font-semibold text-slate-800">Transaction History</h3>
-                {loadingTxns ? (
-                  <p className="py-4 text-sm text-slate-500">Loading transaction history...</p>
-                ) : detailTxns.length === 0 ? (
-                  <p className="py-4 text-sm text-slate-500">No recorded stock movements yet.</p>
-                ) : (
-                  <div className="overflow-x-auto rounded border border-slate-200">
-                    <table className="w-full text-left text-xs">
-                      <thead className="bg-slate-50 text-slate-600">
-                        <tr>
-                          <th className="px-3 py-2">Date</th>
-                          <th className="px-3 py-2">Txn #</th>
-                          <th className="px-3 py-2">Type</th>
-                          <th className="px-3 py-2">Ref #</th>
-                          <th className="px-3 py-2 text-right">Change</th>
-                          <th className="px-3 py-2 text-right">New Qty</th>
-                          <th className="px-3 py-2">By</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-200">
-                        {detailTxns.map((t) => (
-                          <tr key={t.id}>
-                            <td className="px-3 py-2">{formatDate(t.transaction_date)}</td>
-                            <td className="px-3 py-2 font-mono">{t.transaction_no}</td>
-                            <td className="px-3 py-2">{t.transaction_type}</td>
-                            <td className="px-3 py-2 font-mono">{t.reference_no}</td>
-                            <td className={`px-3 py-2 text-right font-semibold ${t.quantity_change >= 0 ? 'text-emerald-700' : 'text-red-700'}`}>
-                              {t.quantity_change >= 0 ? `+${t.quantity_change}` : t.quantity_change}
-                            </td>
-                            <td className="px-3 py-2 text-right font-semibold">{t.new_quantity}</td>
-                            <td className="px-3 py-2">{t.processor?.full_name ?? '—'}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                {!editing && (
+                  <div>
+                    <label className={FORM_LABEL_CLS}>Initial Quantity</label>
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      value={form.quantity_on_hand}
+                      onChange={(e) => setForm({ ...form, quantity_on_hand: Number(e.target.value) })}
+                      className={FORM_INPUT_CLS}
+                    />
                   </div>
                 )}
+                <div>
+                  <label className={FORM_LABEL_CLS}>Reference Unit Cost (PHP)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    value={form.unit_cost}
+                    onChange={(e) => setForm({ ...form, unit_cost: Number(e.target.value) })}
+                    className={FORM_INPUT_CLS}
+                  />
+                </div>
+                <div>
+                  <label className={FORM_LABEL_CLS}>Warehouse Rack / Location</label>
+                  <input
+                    value={form.location}
+                    onChange={(e) => setForm({ ...form, location: e.target.value })}
+                    placeholder="Rack A-01"
+                    className={FORM_INPUT_CLS}
+                  />
+                </div>
               </div>
+            </FormSection>
+
+            <div>
+              <label className={FORM_LABEL_CLS}>Description</label>
+              <textarea
+                rows={2}
+                value={form.description}
+                onChange={(e) => setForm({ ...form, description: e.target.value })}
+                placeholder="Part specs, compatibility, or brand notes..."
+                className={FORM_INPUT_CLS}
+              />
             </div>
           </div>
-        </div>
-      )}
+
+          <div className={FORM_FOOTER_CLS}>
+            <button type="button" onClick={() => setModalOpen(false)} className={FORM_CANCEL_BTN_CLS}>
+              Cancel
+            </button>
+            <button type="submit" disabled={saving} className={FORM_SUBMIT_BTN_CLS}>
+              <Boxes className="h-4 w-4" />
+              {saving ? 'Saving...' : 'Save Part'}
+            </button>
+          </div>
+        </form>
+      </FormModal>
+
+      {/* Item Details & Transaction History Modal */}
+      <FormModal
+        open={Boolean(detailItem)}
+        onClose={() => setDetailItem(null)}
+        icon={<Package className="h-6 w-6" />}
+        eyebrow={`Item Ledger • ${detailItem?.item_code ?? ''}`}
+        titleLead={detailItem?.name ?? ''}
+        subtitle="Real-time stock metrics and chronological movement history."
+        maxWidth="3xl"
+      >
+        {detailItem && (
+          <div className="space-y-4 p-6">
+            <div className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm sm:grid-cols-4">
+              <div>
+                <div className="text-xs text-slate-500">On Hand</div>
+                <div className="font-bold text-slate-900">{formatNumber(detailItem.quantity_on_hand)} {detailItem.unit}</div>
+              </div>
+              <div>
+                <div className="text-xs text-slate-500">Min Stock</div>
+                <div className="font-semibold text-slate-800">{formatNumber(detailItem.min_stock_level)} {detailItem.unit}</div>
+              </div>
+              <div>
+                <div className="text-xs text-slate-500">Unit Cost</div>
+                <div className="font-semibold text-slate-800">{formatCurrency(detailItem.unit_cost)}</div>
+              </div>
+              <div>
+                <div className="text-xs text-slate-500">Location</div>
+                <div className="font-semibold text-slate-800">{detailItem.location || '—'}</div>
+              </div>
+            </div>
+
+            <div>
+              <h3 className="mb-2 text-sm font-semibold text-slate-800">Transaction History</h3>
+              {loadingTxns ? (
+                <p className="py-4 text-sm text-slate-500">Loading transaction history...</p>
+              ) : detailTxns.length === 0 ? (
+                <p className="py-4 text-sm text-slate-500">No recorded stock movements yet.</p>
+              ) : (
+                <div className="overflow-x-auto rounded-xl border border-slate-200">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-slate-50 text-slate-600">
+                      <tr>
+                        <th className="px-3 py-2">Date</th>
+                        <th className="px-3 py-2">Txn #</th>
+                        <th className="px-3 py-2">Type</th>
+                        <th className="px-3 py-2">Ref #</th>
+                        <th className="px-3 py-2 text-right">Change</th>
+                        <th className="px-3 py-2 text-right">New Qty</th>
+                        <th className="px-3 py-2">By</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200">
+                      {detailTxns.map((t) => (
+                        <tr key={t.id}>
+                          <td className="px-3 py-2">{formatDate(t.transaction_date)}</td>
+                          <td className="px-3 py-2 font-mono">{t.transaction_no}</td>
+                          <td className="px-3 py-2">{t.transaction_type}</td>
+                          <td className="px-3 py-2 font-mono">{t.reference_no}</td>
+                          <td className={`px-3 py-2 text-right font-semibold ${t.quantity_change >= 0 ? 'text-emerald-700' : 'text-red-700'}`}>
+                            {t.quantity_change >= 0 ? `+${t.quantity_change}` : t.quantity_change}
+                          </td>
+                          <td className="px-3 py-2 text-right font-semibold">{t.new_quantity}</td>
+                          <td className="px-3 py-2">{t.processor?.full_name ?? '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </FormModal>
 
       <ConfirmDialog
         open={Boolean(confirmTarget)}

@@ -23,6 +23,15 @@ import type { InventoryItem, PurchaseOrder, PurchaseOrderStatus, Supplier, UserR
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { exportToExcel, exportToPdf } from '@/lib/export';
 import { StatusBadge } from './StatusBadge';
+import {
+  FormModal,
+  FormSection,
+  FORM_CANCEL_BTN_CLS,
+  FORM_FOOTER_CLS,
+  FORM_INPUT_CLS,
+  FORM_LABEL_CLS,
+  FORM_SUBMIT_BTN_CLS,
+} from './FormModal';
 import { ConfirmDialog } from './ConfirmDialog';
 import { PageHeader } from './PageHeader';
 
@@ -540,24 +549,30 @@ export function PurchaseOrdersClient({
       </div>
 
       {/* Create PO Modal */}
-      {createOpen && (
-        <div className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-              <h2 className="text-base font-semibold text-slate-900">Create Purchase Order</h2>
-              <button type="button" onClick={() => setCreateOpen(false)} className="rounded p-1 text-slate-400 hover:bg-slate-100">
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <form onSubmit={handleCreatePO} className="space-y-4 p-5">
+      <FormModal
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        icon={<ShoppingCart className="h-6 w-6" />}
+        eyebrow="Procurement • Purchase Order"
+        titleLead="Create"
+        titleAccent="Purchase Order"
+        subtitle="Select a supplier, set expected delivery dates, and add line items for procurement."
+        maxWidth="3xl"
+      >
+        <form onSubmit={handleCreatePO}>
+          <div className="space-y-4 p-6">
+            <FormSection
+              title="Supplier & Schedule"
+              icon={<Clock className="h-3.5 w-3.5" />}
+            >
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">Supplier *</label>
+                  <label className={FORM_LABEL_CLS}>Supplier *</label>
                   <select
                     required
                     value={supplierId}
                     onChange={(e) => setSupplierId(e.target.value)}
-                    className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none"
+                    className={FORM_INPUT_CLS}
                   >
                     {suppliers.map((s) => (
                       <option key={s.id} value={s.id}>{s.name}</option>
@@ -565,149 +580,173 @@ export function PurchaseOrdersClient({
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">Order Date *</label>
+                  <label className={FORM_LABEL_CLS}>Order Date *</label>
                   <input
                     type="date"
                     required
                     value={orderDate}
                     onChange={(e) => setOrderDate(e.target.value)}
-                    className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none"
+                    className={FORM_INPUT_CLS}
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">Expected Delivery</label>
+                  <label className={FORM_LABEL_CLS}>Expected Delivery</label>
                   <input
                     type="date"
                     value={expectedDate}
                     onChange={(e) => setExpectedDate(e.target.value)}
-                    className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none"
+                    className={FORM_INPUT_CLS}
                   />
                 </div>
               </div>
+            </FormSection>
 
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase text-slate-600">Order Items</span>
-                  <button
-                    type="button"
-                    onClick={addLine}
-                    className="inline-flex items-center gap-1 rounded border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                  >
-                    <Plus className="h-3.5 w-3.5" /> Add Item
-                  </button>
-                </div>
-                <div className="space-y-2 rounded-md border border-slate-200 bg-slate-50 p-3">
-                  {lines.map((line, idx) => (
-                    <div key={idx} className="grid grid-cols-12 items-center gap-2">
-                      <div className="col-span-5">
-                        <select
-                          value={line.item_id}
-                          onChange={(e) => updateLine(idx, { item_id: e.target.value })}
-                          className="w-full rounded border border-slate-300 bg-white px-2 py-1.5 text-xs"
-                        >
-                          {items.map((it) => (
-                            <option key={it.id} value={it.id}>
-                              {it.item_code} — {it.name}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                      <div className="col-span-2">
-                        <input
-                          type="number"
-                          min={0.01}
-                          step="0.01"
-                          value={line.quantity_ordered}
-                          onChange={(e) => updateLine(idx, { quantity_ordered: Number(e.target.value) })}
-                          placeholder="Qty"
-                          className="w-full rounded border border-slate-300 bg-white px-2 py-1.5 text-xs text-right"
-                        />
-                      </div>
-                      <div className="col-span-2">
-                        <input
-                          type="number"
-                          min={0}
-                          step="0.01"
-                          value={line.unit_cost}
-                          onChange={(e) => updateLine(idx, { unit_cost: Number(e.target.value) })}
-                          placeholder="Cost"
-                          className="w-full rounded border border-slate-300 bg-white px-2 py-1.5 text-xs text-right"
-                        />
-                      </div>
-                      <div className="col-span-2 text-right text-xs font-semibold text-slate-700">
-                        {formatCurrency(line.quantity_ordered * line.unit_cost)}
-                      </div>
-                      <div className="col-span-1 text-right">
-                        {lines.length > 1 && (
-                          <button
-                            type="button"
-                            onClick={() => setLines(lines.filter((_, i) => i !== idx))}
-                            className="text-red-500 hover:text-red-700"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        )}
-                      </div>
+            <FormSection
+              title="Order Items"
+              icon={<PackageCheck className="h-3.5 w-3.5" />}
+              action={
+                <button
+                  type="button"
+                  onClick={addLine}
+                  className="inline-flex items-center gap-1 rounded-lg border border-orange-300 bg-white px-2.5 py-1 text-xs font-semibold text-orange-700 transition hover:bg-orange-50"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Add Item
+                </button>
+              }
+            >
+              <div className="space-y-2.5">
+                {lines.map((line, idx) => (
+                  <div key={idx} className="grid grid-cols-12 items-center gap-2 rounded-lg border border-slate-200/80 bg-white p-2.5">
+                    <div className="col-span-12 sm:col-span-5">
+                      <select
+                        value={line.item_id}
+                        onChange={(e) => updateLine(idx, { item_id: e.target.value })}
+                        className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+                      >
+                        {items.map((it) => (
+                          <option key={it.id} value={it.id}>
+                            {it.item_code} — {it.name}
+                          </option>
+                        ))}
+                      </select>
                     </div>
-                  ))}
+                    <div className="col-span-4 sm:col-span-2">
+                      <input
+                        type="number"
+                        min={0.01}
+                        step="0.01"
+                        value={line.quantity_ordered}
+                        onChange={(e) => updateLine(idx, { quantity_ordered: Number(e.target.value) })}
+                        placeholder="Qty"
+                        className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-right text-xs text-slate-900 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+                      />
+                    </div>
+                    <div className="col-span-4 sm:col-span-2">
+                      <input
+                        type="number"
+                        min={0}
+                        step="0.01"
+                        value={line.unit_cost}
+                        onChange={(e) => updateLine(idx, { unit_cost: Number(e.target.value) })}
+                        placeholder="Cost"
+                        className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-right text-xs text-slate-900 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+                      />
+                    </div>
+                    <div className="col-span-3 text-right text-xs font-bold text-slate-800 sm:col-span-2">
+                      {formatCurrency(line.quantity_ordered * line.unit_cost)}
+                    </div>
+                    <div className="col-span-1 text-right">
+                      {lines.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => setLines(lines.filter((_, i) => i !== idx))}
+                          className="rounded p-1 text-red-500 transition hover:bg-red-50 hover:text-red-700"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-3 flex items-center justify-end gap-2 border-t border-slate-200 pt-3">
+                <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Amount</span>
+                <span className="rounded-lg bg-orange-50 px-3 py-1 text-sm font-bold text-orange-700">
+                  {formatCurrency(draftSubtotal)}
+                </span>
+              </div>
+            </FormSection>
+
+            <FormSection title="Notes & Approval" icon={<FileText className="h-3.5 w-3.5" />}>
+              <div className="space-y-3">
+                <div>
+                  <label className={FORM_LABEL_CLS}>Notes / Terms</label>
+                  <textarea
+                    rows={2}
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder="Payment terms, delivery instructions, or special notes..."
+                    className={FORM_INPUT_CLS}
+                  />
                 </div>
-                <div className="text-right text-sm font-bold text-slate-900">
-                  Total Amount: {formatCurrency(draftSubtotal)}
-                </div>
+                <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs font-medium text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={submitImmediately}
+                    onChange={(e) => setSubmitImmediately(e.target.checked)}
+                    className="h-4 w-4 rounded border-slate-300 text-orange-600 focus:ring-orange-500"
+                  />
+                  Submit immediately for Administrator approval (otherwise save as Draft)
+                </label>
               </div>
-
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Notes / Terms</label>
-                <textarea
-                  rows={2}
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none"
-                />
-              </div>
-
-              <label className="flex items-center gap-2 text-xs text-slate-700">
-                <input
-                  type="checkbox"
-                  checked={submitImmediately}
-                  onChange={(e) => setSubmitImmediately(e.target.checked)}
-                  className="rounded border-slate-300 text-orange-600"
-                />
-                Submit immediately for Administrator approval (otherwise save as Draft)
-              </label>
-
-              <div className="flex justify-end gap-2 border-t border-slate-200 pt-4">
-                <button type="button" onClick={() => setCreateOpen(false)} className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700">
-                  Cancel
-                </button>
-                <button type="submit" disabled={saving} className="rounded-md bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700 disabled:opacity-50">
-                  {saving ? 'Creating...' : 'Create Purchase Order'}
-                </button>
-              </div>
-            </form>
+            </FormSection>
           </div>
-        </div>
-      )}
+
+          <div className={FORM_FOOTER_CLS}>
+            <button type="button" onClick={() => setCreateOpen(false)} className={FORM_CANCEL_BTN_CLS}>
+              Cancel
+            </button>
+            <button type="submit" disabled={saving} className={FORM_SUBMIT_BTN_CLS}>
+              <ShoppingCart className="h-4 w-4" />
+              {saving ? 'Creating...' : 'Create Purchase Order'}
+            </button>
+          </div>
+        </form>
+      </FormModal>
 
       {/* Printable PO Document View */}
       {viewOrder && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 print:static print:bg-white print:p-0">
-          <div className="print-container max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-lg border border-slate-200 bg-white p-6 shadow-xl print:max-h-none print:w-full">
-            <div className="no-print mb-4 flex items-center justify-between border-b border-slate-200 pb-3">
-              <h2 className="text-base font-semibold text-slate-900">Purchase Order Document</h2>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-[2px] print:static print:bg-white print:p-0">
+          <div className="print-container max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl print:max-h-none print:w-full print:rounded-none print:border-0 print:shadow-none">
+            <div className="no-print relative flex items-center justify-between gap-4 border-b border-slate-800 bg-gradient-to-r from-[#14171c] via-[#1b1f26] to-[#232830] px-6 py-4 text-white">
+              <div className="absolute inset-y-0 left-0 w-1.5 bg-gradient-to-b from-amber-400 via-orange-500 to-orange-600" />
+              <div className="flex items-center gap-3.5 pl-1">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-amber-400/35 bg-gradient-to-br from-orange-500/25 via-amber-500/15 to-orange-600/25 text-orange-400">
+                  <FileText className="h-5 w-5" />
+                </div>
+                <div>
+                  <div className="text-[10px] font-bold uppercase tracking-widest text-amber-400/95">
+                    Procurement • Document Preview
+                  </div>
+                  <h2 className="bg-gradient-to-r from-white via-[#fdba74] to-[#f97316] bg-clip-text text-lg font-bold tracking-tight text-transparent">
+                    Purchase Order Document
+                  </h2>
+                </div>
+              </div>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-900"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-orange-600 to-orange-500 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:from-orange-500 hover:to-amber-500"
                 >
                   <Printer className="h-3.5 w-3.5" /> Print PO
                 </button>
-                <button type="button" onClick={() => setViewOrder(null)} className="rounded p-1 text-slate-400 hover:bg-slate-100">
+                <button type="button" onClick={() => setViewOrder(null)} className="rounded-lg border border-slate-700/80 bg-slate-800/70 p-1.5 text-slate-300 hover:bg-slate-700 hover:text-white">
                   <X className="h-4 w-4" />
                 </button>
               </div>
             </div>
+            <div className="p-6 print:p-0">
 
             <div className="space-y-6">
               <div className="flex items-start justify-between border-b border-slate-300 pb-4">
@@ -774,6 +813,7 @@ export function PurchaseOrdersClient({
                   Total Amount: {formatCurrency(viewOrder.total_amount)}
                 </div>
               </div>
+            </div>
             </div>
           </div>
         </div>

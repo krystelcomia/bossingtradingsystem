@@ -17,6 +17,15 @@ import { formatDate } from '@/lib/utils';
 import { StatusBadge } from './StatusBadge';
 import { PageHeader } from './PageHeader';
 import { ConfirmDialog } from './ConfirmDialog';
+import {
+  FormModal,
+  FormSection,
+  FORM_CANCEL_BTN_CLS,
+  FORM_FOOTER_CLS,
+  FORM_INPUT_CLS,
+  FORM_LABEL_CLS,
+  FORM_SUBMIT_BTN_CLS,
+} from './FormModal';
 
 type ConfirmState =
   | { type: 'role'; user: UserProfile; nextRole: UserRole }
@@ -337,146 +346,164 @@ export function AdminUsersClient({
       </div>
 
       {/* Add Employee Modal */}
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="w-full max-w-md rounded-lg border border-slate-200 bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-              <h2 className="text-base font-semibold text-slate-900">Create Employee Account</h2>
-              <button type="button" onClick={() => setModalOpen(false)} className="rounded p-1 text-slate-400 hover:bg-slate-100">
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <form onSubmit={handleCreate} className="space-y-4 p-5">
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Full Name *</label>
-                <input
-                  required
-                  value={form.full_name}
-                  onChange={(e) => setForm({ ...form, full_name: e.target.value })}
-                  className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Email *</label>
-                <input
-                  type="email"
-                  required
-                  value={form.email}
-                  onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Temporary Password *</label>
-                <input
-                  type="password"
-                  minLength={6}
-                  required
-                  value={form.password}
-                  onChange={(e) => setForm({ ...form, password: e.target.value })}
-                  className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
+      <FormModal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        icon={<Users className="h-6 w-6" />}
+        eyebrow="Administration • Access Control"
+        titleLead="Create"
+        titleAccent="Employee Account"
+        subtitle="Provision a new employee login with role-based system permissions."
+        maxWidth="md"
+      >
+        <form onSubmit={handleCreate}>
+          <div className="space-y-4 p-6">
+            <FormSection title="Employee Profile" icon={<Users className="h-3.5 w-3.5" />}>
+              <div className="space-y-3.5">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">Role *</label>
-                  <select
-                    value={form.role_name}
-                    onChange={(e) => setForm({ ...form, role_name: e.target.value as UserRole })}
-                    className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
-                  >
-                    <option value="admin">Administrator</option>
-                    <option value="staff">Inventory Staff</option>
-                    <option value="viewer">Viewer</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">Department</label>
+                  <label className={FORM_LABEL_CLS}>Full Name *</label>
                   <input
-                    value={form.department}
-                    onChange={(e) => setForm({ ...form, department: e.target.value })}
-                    className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                    required
+                    value={form.full_name}
+                    onChange={(e) => setForm({ ...form, full_name: e.target.value })}
+                    placeholder="e.g. Juan Dela Cruz"
+                    className={FORM_INPUT_CLS}
                   />
                 </div>
+                <div>
+                  <label className={FORM_LABEL_CLS}>Email *</label>
+                  <input
+                    type="email"
+                    required
+                    value={form.email}
+                    onChange={(e) => setForm({ ...form, email: e.target.value })}
+                    placeholder="employee@bosstrading.com"
+                    className={FORM_INPUT_CLS}
+                  />
+                </div>
+                <div>
+                  <label className={FORM_LABEL_CLS}>Temporary Password *</label>
+                  <input
+                    type="password"
+                    minLength={6}
+                    required
+                    value={form.password}
+                    onChange={(e) => setForm({ ...form, password: e.target.value })}
+                    placeholder="Minimum 6 characters"
+                    className={FORM_INPUT_CLS}
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className={FORM_LABEL_CLS}>Role *</label>
+                    <select
+                      value={form.role_name}
+                      onChange={(e) => setForm({ ...form, role_name: e.target.value as UserRole })}
+                      className={FORM_INPUT_CLS}
+                    >
+                      <option value="admin">Administrator</option>
+                      <option value="staff">Inventory Staff</option>
+                      <option value="viewer">Viewer</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className={FORM_LABEL_CLS}>Department</label>
+                    <input
+                      value={form.department}
+                      onChange={(e) => setForm({ ...form, department: e.target.value })}
+                      placeholder="Warehouse / Fleet"
+                      className={FORM_INPUT_CLS}
+                    />
+                  </div>
+                </div>
               </div>
-              <div className="flex justify-end gap-2 border-t border-slate-200 pt-4">
-                <button type="button" onClick={() => setModalOpen(false)} className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700">
-                  Cancel
-                </button>
-                <button type="submit" disabled={saving} className="rounded-md bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700 disabled:opacity-50">
-                  {saving ? 'Creating...' : 'Create User'}
-                </button>
-              </div>
-            </form>
+            </FormSection>
           </div>
-        </div>
-      )}
+          <div className={FORM_FOOTER_CLS}>
+            <button type="button" onClick={() => setModalOpen(false)} className={FORM_CANCEL_BTN_CLS}>
+              Cancel
+            </button>
+            <button type="submit" disabled={saving} className={FORM_SUBMIT_BTN_CLS}>
+              <Users className="h-4 w-4" />
+              {saving ? 'Creating...' : 'Create User'}
+            </button>
+          </div>
+        </form>
+      </FormModal>
 
       {/* Edit Employee Modal */}
-      {editUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="w-full max-w-md rounded-lg border border-slate-200 bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-              <h2 className="text-base font-semibold text-slate-900">Edit Account</h2>
-              <button type="button" onClick={() => setEditUser(null)} className="rounded p-1 text-slate-400 hover:bg-slate-100">
-                <X className="h-4 w-4" />
+      <FormModal
+        open={Boolean(editUser)}
+        onClose={() => setEditUser(null)}
+        icon={<Edit2 className="h-6 w-6" />}
+        eyebrow="Administration • Account Update"
+        titleLead="Edit"
+        titleAccent="Employee Account"
+        subtitle="Update employee details, department assignment, and role permissions."
+        maxWidth="md"
+      >
+        {editUser && (
+          <form onSubmit={handleEditSave}>
+            <div className="space-y-4 p-6">
+              <FormSection title="Account Details" icon={<Users className="h-3.5 w-3.5" />}>
+                <div className="space-y-3.5">
+                  <div>
+                    <label className={FORM_LABEL_CLS}>Full Name *</label>
+                    <input
+                      required
+                      value={editForm.full_name}
+                      onChange={(e) => setEditForm({ ...editForm, full_name: e.target.value })}
+                      className={FORM_INPUT_CLS}
+                    />
+                  </div>
+                  <div>
+                    <label className={FORM_LABEL_CLS}>Email *</label>
+                    <input
+                      type="email"
+                      required
+                      value={editForm.email}
+                      onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
+                      className={FORM_INPUT_CLS}
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className={FORM_LABEL_CLS}>Role *</label>
+                      <select
+                        disabled={editUser.id === currentUserId}
+                        value={editForm.role_name}
+                        onChange={(e) => setEditForm({ ...editForm, role_name: e.target.value as UserRole })}
+                        className={FORM_INPUT_CLS}
+                      >
+                        <option value="admin">Administrator</option>
+                        <option value="staff">Inventory Staff</option>
+                        <option value="viewer">Viewer</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className={FORM_LABEL_CLS}>Department</label>
+                      <input
+                        value={editForm.department}
+                        onChange={(e) => setEditForm({ ...editForm, department: e.target.value })}
+                        className={FORM_INPUT_CLS}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </FormSection>
+            </div>
+            <div className={FORM_FOOTER_CLS}>
+              <button type="button" onClick={() => setEditUser(null)} className={FORM_CANCEL_BTN_CLS}>
+                Cancel
+              </button>
+              <button type="submit" disabled={saving} className={FORM_SUBMIT_BTN_CLS}>
+                <Edit2 className="h-4 w-4" />
+                {saving ? 'Saving...' : 'Save Changes'}
               </button>
             </div>
-            <form onSubmit={handleEditSave} className="space-y-4 p-5">
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Full Name *</label>
-                <input
-                  required
-                  value={editForm.full_name}
-                  onChange={(e) => setEditForm({ ...editForm, full_name: e.target.value })}
-                  className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Email *</label>
-                <input
-                  type="email"
-                  required
-                  value={editForm.email}
-                  onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
-                  className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">Role *</label>
-                  <select
-                    disabled={editUser.id === currentUserId}
-                    value={editForm.role_name}
-                    onChange={(e) => setEditForm({ ...editForm, role_name: e.target.value as UserRole })}
-                    className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100"
-                  >
-                    <option value="admin">Administrator</option>
-                    <option value="staff">Inventory Staff</option>
-                    <option value="viewer">Viewer</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">Department</label>
-                  <input
-                    value={editForm.department}
-                    onChange={(e) => setEditForm({ ...editForm, department: e.target.value })}
-                    className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
-                  />
-                </div>
-              </div>
-              <div className="flex justify-end gap-2 border-t border-slate-200 pt-4">
-                <button type="button" onClick={() => setEditUser(null)} className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700">
-                  Cancel
-                </button>
-                <button type="submit" disabled={saving} className="rounded-md bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700 disabled:opacity-50">
-                  {saving ? 'Saving...' : 'Save Changes'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+          </form>
+        )}
+      </FormModal>
 
       {/* Confirmation Dialog for Role Change / Suspend / Delete */}
       <ConfirmDialog

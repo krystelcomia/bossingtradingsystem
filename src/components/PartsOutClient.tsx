@@ -16,6 +16,15 @@ import {
   Boxes,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import {
+  FormModal,
+  FormSection,
+  FORM_CANCEL_BTN_CLS,
+  FORM_FOOTER_CLS,
+  FORM_INPUT_CLS,
+  FORM_LABEL_CLS,
+  FORM_SUBMIT_BTN_CLS,
+} from '@/components/FormModal';
 import type {
   AssignmentType,
   Equipment,
@@ -491,33 +500,39 @@ export function PartsOutClient({
       </div>
 
       {/* Issue Parts Out Modal */}
-      {modalOpen && (
-        <div className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-              <h2 className="text-base font-semibold text-slate-900">Issue Parts Out</h2>
-              <button type="button" onClick={() => setModalOpen(false)} className="rounded p-1 text-slate-400 hover:bg-slate-100">
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <form onSubmit={handleSubmit} className="space-y-4 p-5">
+      <FormModal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        icon={<ArrowUpFromLine className="h-6 w-6" />}
+        eyebrow="Warehouse • Outgoing Stock"
+        titleLead="Issue"
+        titleAccent="Parts Out"
+        subtitle="Release spare parts to company trucks, heavy equipment, or maintenance jobs with live stock deduction."
+        maxWidth="3xl"
+      >
+        <form onSubmit={handleSubmit}>
+          <div className="space-y-4 p-6">
+            <FormSection
+              title="Assignment & Destination"
+              icon={<Truck className="h-3.5 w-3.5" />}
+            >
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">Issued Date *</label>
+                  <label className={FORM_LABEL_CLS}>Issued Date *</label>
                   <input
                     type="date"
                     required
                     value={issuedDate}
                     onChange={(e) => setIssuedDate(e.target.value)}
-                    className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                    className={FORM_INPUT_CLS}
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">Assignment Type *</label>
+                  <label className={FORM_LABEL_CLS}>Assignment Type *</label>
                   <select
                     value={assignmentType}
                     onChange={(e) => setAssignmentType(e.target.value as AssignmentType)}
-                    className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                    className={FORM_INPUT_CLS}
                   >
                     {ASSIGNMENTS.map((a) => (
                       <option key={a} value={a}>{a}</option>
@@ -526,12 +541,12 @@ export function PartsOutClient({
                 </div>
                 {assignmentType === 'Company Truck' && (
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-slate-700">Select Truck / Vehicle *</label>
+                    <label className={FORM_LABEL_CLS}>Select Truck / Vehicle *</label>
                     <select
                       required
                       value={vehicleId}
                       onChange={(e) => setVehicleId(e.target.value)}
-                      className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                      className={FORM_INPUT_CLS}
                     >
                       {vehicles.map((v) => (
                         <option key={v.id} value={v.id}>
@@ -543,12 +558,12 @@ export function PartsOutClient({
                 )}
                 {assignmentType === 'Heavy Equipment' && (
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-slate-700">Select Heavy Equipment *</label>
+                    <label className={FORM_LABEL_CLS}>Select Heavy Equipment *</label>
                     <select
                       required
                       value={equipmentId}
                       onChange={(e) => setEquipmentId(e.target.value)}
-                      className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                      className={FORM_INPUT_CLS}
                     >
                       {equipment.map((eq) => (
                         <option key={eq.id} value={eq.id}>
@@ -559,134 +574,145 @@ export function PartsOutClient({
                   </div>
                 )}
               </div>
+            </FormSection>
 
+            <FormSection
+              title="Authorization & Purpose"
+              icon={<FileText className="h-3.5 w-3.5" />}
+            >
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">Purpose *</label>
+                  <label className={FORM_LABEL_CLS}>Purpose *</label>
                   <input
                     required
                     value={purpose}
                     onChange={(e) => setPurpose(e.target.value)}
                     placeholder="e.g. 500-hr PM oil change"
-                    className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                    className={FORM_INPUT_CLS}
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">Requested By *</label>
+                  <label className={FORM_LABEL_CLS}>Requested By *</label>
                   <input
                     required
                     value={requestedBy}
                     onChange={(e) => setRequestedBy(e.target.value)}
                     placeholder="Mechanic / Driver name"
-                    className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                    className={FORM_INPUT_CLS}
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">Approved By</label>
+                  <label className={FORM_LABEL_CLS}>Approved By</label>
                   <input
                     value={approvedBy}
                     onChange={(e) => setApprovedBy(e.target.value)}
                     placeholder="Supervisor name"
-                    className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                    className={FORM_INPUT_CLS}
                   />
                 </div>
               </div>
+            </FormSection>
 
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase text-slate-600">Parts to Issue</span>
-                  <button
-                    type="button"
-                    onClick={() => setLines([...lines, { item_id: items[0]?.id ?? '', quantity: 1, remarks: '' }])}
-                    className="inline-flex items-center gap-1 rounded border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                  >
-                    <Plus className="h-3.5 w-3.5" /> Add Part
-                  </button>
-                </div>
-                <div className="space-y-2 rounded-md border border-slate-200 bg-slate-50 p-3">
-                  {lines.map((line, idx) => {
-                    const selected = items.find((i) => i.id === line.item_id);
-                    const maxAvail = Number(selected?.quantity_on_hand ?? 0) - Number(selected?.quantity_reserved ?? 0);
-                    return (
-                      <div key={idx} className="grid grid-cols-12 items-center gap-2">
-                        <div className="col-span-6">
-                          <select
-                            value={line.item_id}
-                            onChange={(e) =>
-                              setLines(lines.map((l, i) => (i === idx ? { ...l, item_id: e.target.value } : l)))
-                            }
-                            className="w-full rounded border border-slate-300 bg-white px-2 py-1.5 text-xs"
-                          >
-                            {items.map((it) => (
-                              <option key={it.id} value={it.id}>
-                                {it.item_code} — {it.name} (Avail: {it.quantity_on_hand} {it.unit})
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                        <div className="col-span-3">
-                          <input
-                            type="number"
-                            min={0.01}
-                            max={maxAvail}
-                            step="0.01"
-                            value={line.quantity}
-                            onChange={(e) =>
-                              setLines(lines.map((l, i) => (i === idx ? { ...l, quantity: Number(e.target.value) } : l)))
-                            }
-                            className="w-full rounded border border-slate-300 bg-white px-2 py-1.5 text-xs text-right"
-                          />
-                          <div className="text-[10px] text-slate-500 text-right">Avail: {maxAvail}</div>
-                        </div>
-                        <div className="col-span-2">
-                          <input
-                            value={line.remarks}
-                            onChange={(e) =>
-                              setLines(lines.map((l, i) => (i === idx ? { ...l, remarks: e.target.value } : l)))
-                            }
-                            placeholder="Note"
-                            className="w-full rounded border border-slate-300 bg-white px-2 py-1.5 text-xs"
-                          />
-                        </div>
-                        <div className="col-span-1 text-right">
-                          {lines.length > 1 && (
-                            <button
-                              type="button"
-                              onClick={() => setLines(lines.filter((_, i) => i !== idx))}
-                              className="text-red-500 hover:text-red-700"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
-                          )}
+            <FormSection
+              title="Parts to Issue"
+              icon={<Boxes className="h-3.5 w-3.5" />}
+              action={
+                <button
+                  type="button"
+                  onClick={() => setLines([...lines, { item_id: items[0]?.id ?? '', quantity: 1, remarks: '' }])}
+                  className="inline-flex items-center gap-1 rounded-lg border border-orange-300 bg-white px-2.5 py-1 text-xs font-semibold text-orange-700 transition hover:bg-orange-50"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Add Part
+                </button>
+              }
+            >
+              <div className="space-y-2.5">
+                {lines.map((line, idx) => {
+                  const selected = items.find((i) => i.id === line.item_id);
+                  const maxAvail = Number(selected?.quantity_on_hand ?? 0) - Number(selected?.quantity_reserved ?? 0);
+                  return (
+                    <div key={idx} className="grid grid-cols-12 items-start gap-2 rounded-lg border border-slate-200/80 bg-white p-2.5">
+                      <div className="col-span-12 sm:col-span-6">
+                        <select
+                          value={line.item_id}
+                          onChange={(e) =>
+                            setLines(lines.map((l, i) => (i === idx ? { ...l, item_id: e.target.value } : l)))
+                          }
+                          className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+                        >
+                          {items.map((it) => (
+                            <option key={it.id} value={it.id}>
+                              {it.item_code} — {it.name} (Avail: {it.quantity_on_hand} {it.unit})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="col-span-5 sm:col-span-3">
+                        <input
+                          type="number"
+                          min={0.01}
+                          max={maxAvail}
+                          step="0.01"
+                          value={line.quantity}
+                          onChange={(e) =>
+                            setLines(lines.map((l, i) => (i === idx ? { ...l, quantity: Number(e.target.value) } : l)))
+                          }
+                          className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-right text-xs text-slate-900 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+                        />
+                        <div className="mt-0.5 text-right text-[10px] font-medium text-slate-500">
+                          Avail: {maxAvail}
                         </div>
                       </div>
-                    );
-                  })}
-                </div>
+                      <div className="col-span-5 sm:col-span-2">
+                        <input
+                          value={line.remarks}
+                          onChange={(e) =>
+                            setLines(lines.map((l, i) => (i === idx ? { ...l, remarks: e.target.value } : l)))
+                          }
+                          placeholder="Note"
+                          className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+                        />
+                      </div>
+                      <div className="col-span-2 flex justify-end pt-1 sm:col-span-1">
+                        {lines.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => setLines(lines.filter((_, i) => i !== idx))}
+                            className="rounded p-1 text-red-500 transition hover:bg-red-50 hover:text-red-700"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
+            </FormSection>
 
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Remarks</label>
-                <textarea
-                  rows={2}
-                  value={remarks}
-                  onChange={(e) => setRemarks(e.target.value)}
-                  className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 border-t border-slate-200 pt-4">
-                <button type="button" onClick={() => setModalOpen(false)} className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700">
-                  Cancel
-                </button>
-                <button type="submit" disabled={saving} className="rounded-md bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700 disabled:opacity-50">
-                  {saving ? 'Issuing...' : 'Confirm Parts Out'}
-                </button>
-              </div>
-            </form>
+            <div>
+              <label className={FORM_LABEL_CLS}>Remarks</label>
+              <textarea
+                rows={2}
+                value={remarks}
+                onChange={(e) => setRemarks(e.target.value)}
+                placeholder="Additional notes or job order references..."
+                className={FORM_INPUT_CLS}
+              />
+            </div>
           </div>
-        </div>
-      )}
+
+          <div className={FORM_FOOTER_CLS}>
+            <button type="button" onClick={() => setModalOpen(false)} className={FORM_CANCEL_BTN_CLS}>
+              Cancel
+            </button>
+            <button type="submit" disabled={saving} className={FORM_SUBMIT_BTN_CLS}>
+              <ArrowUpFromLine className="h-4 w-4" />
+              {saving ? 'Issuing...' : 'Confirm Parts Out'}
+            </button>
+          </div>
+        </form>
+      </FormModal>
 
       <ConfirmDialog
         open={Boolean(reverseTarget)}

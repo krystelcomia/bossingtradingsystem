@@ -7,6 +7,15 @@ import type { Category, InventoryItem, InventoryTransaction, MonthlySnapshot, Us
 import { formatDate, formatNumber } from '@/lib/utils';
 import { exportToExcel, exportToPdf } from '@/lib/export';
 import { PageHeader } from './PageHeader';
+import {
+  FormModal,
+  FormSection,
+  FORM_CANCEL_BTN_CLS,
+  FORM_FOOTER_CLS,
+  FORM_INPUT_CLS,
+  FORM_LABEL_CLS,
+  FORM_SUBMIT_BTN_CLS,
+} from './FormModal';
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -463,112 +472,115 @@ export function MonthlyInventoryClient({
       </div>
 
       {/* Add Adjustment / Reconciliation Modal */}
-      {adjOpen && (
-        <div className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-lg bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-              <h3 className="text-lg font-semibold text-slate-900">Record Inventory Adjustment</h3>
-              <button type="button" onClick={() => setAdjOpen(false)} className="text-slate-400 hover:text-slate-600">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <form onSubmit={handleSaveAdjustment} className="space-y-4 p-6">
-              <div>
-                <label className="mb-1 block text-xs font-semibold uppercase text-slate-600">Part / Item *</label>
-                <select
-                  required
-                  value={adjItemId}
-                  onChange={(e) => {
-                    const id = e.target.value;
-                    setAdjItemId(id);
-                    const found = items.find((i) => i.id === id);
-                    setAdjNewQty(String(found?.quantity_on_hand ?? 0));
-                  }}
-                  className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
-                >
-                  {items.map((it) => (
-                    <option key={it.id} value={it.id}>
-                      {it.item_code} — {it.name} (On hand: {it.quantity_on_hand} {it.unit})
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
+      <FormModal
+        open={adjOpen}
+        onClose={() => setAdjOpen(false)}
+        icon={<RefreshCw className="h-6 w-6" />}
+        eyebrow="Reporting • Stock Reconciliation"
+        titleLead="Record"
+        titleAccent="Inventory Adjustment"
+        subtitle="Reconcile physical count balances and update monthly inventory snapshots."
+        maxWidth="md"
+      >
+        <form onSubmit={handleSaveAdjustment}>
+          <div className="p-6">
+            <FormSection title="Adjustment Details" icon={<Boxes className="h-3.5 w-3.5" />}>
+              <div className="space-y-4">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold uppercase text-slate-600">Reconciled Qty *</label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
+                  <label className={FORM_LABEL_CLS}>Part / Item *</label>
+                  <select
                     required
-                    value={adjNewQty}
-                    onChange={(e) => setAdjNewQty(e.target.value)}
-                    className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
-                  />
+                    value={adjItemId}
+                    onChange={(e) => {
+                      const id = e.target.value;
+                      setAdjItemId(id);
+                      const found = items.find((i) => i.id === id);
+                      setAdjNewQty(String(found?.quantity_on_hand ?? 0));
+                    }}
+                    className={FORM_INPUT_CLS}
+                  >
+                    {items.map((it) => (
+                      <option key={it.id} value={it.id}>
+                        {it.item_code} — {it.name} (On hand: {it.quantity_on_hand} {it.unit})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className={FORM_LABEL_CLS}>Reconciled Qty *</label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      required
+                      value={adjNewQty}
+                      onChange={(e) => setAdjNewQty(e.target.value)}
+                      className={FORM_INPUT_CLS}
+                    />
+                  </div>
+                  <div>
+                    <label className={FORM_LABEL_CLS}>Adjustment Date *</label>
+                    <input
+                      type="date"
+                      required
+                      value={adjDate}
+                      onChange={(e) => setAdjDate(e.target.value)}
+                      className={FORM_INPUT_CLS}
+                    />
+                  </div>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold uppercase text-slate-600">Adjustment Date *</label>
-                  <input
-                    type="date"
+                  <label className={FORM_LABEL_CLS}>Reason / Reconciliation Notes *</label>
+                  <textarea
+                    rows={3}
                     required
-                    value={adjDate}
-                    onChange={(e) => setAdjDate(e.target.value)}
-                    className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                    value={adjReason}
+                    onChange={(e) => setAdjReason(e.target.value)}
+                    placeholder="e.g. Physical stock count reconciliation"
+                    className={FORM_INPUT_CLS}
                   />
                 </div>
               </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold uppercase text-slate-600">Reason / Reconciliation Notes *</label>
-                <textarea
-                  rows={3}
-                  required
-                  value={adjReason}
-                  onChange={(e) => setAdjReason(e.target.value)}
-                  placeholder="e.g. Physical stock count reconciliation"
-                  className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
-                />
-              </div>
-              <div className="flex justify-end gap-2 border-t border-slate-200 pt-4">
-                <button type="button" onClick={() => setAdjOpen(false)} className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
-                  Cancel
-                </button>
-                <button type="submit" disabled={adjSaving} className="rounded-md bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700 disabled:opacity-50">
-                  {adjSaving ? 'Saving...' : 'Save Adjustment'}
-                </button>
-              </div>
-            </form>
+            </FormSection>
           </div>
-        </div>
-      )}
+          <div className={FORM_FOOTER_CLS}>
+            <button type="button" onClick={() => setAdjOpen(false)} className={FORM_CANCEL_BTN_CLS}>
+              Cancel
+            </button>
+            <button type="submit" disabled={adjSaving} className={FORM_SUBMIT_BTN_CLS}>
+              <RefreshCw className="h-4 w-4" />
+              {adjSaving ? 'Saving...' : 'Save Adjustment'}
+            </button>
+          </div>
+        </form>
+      </FormModal>
 
       {/* Monthly Item Transaction Details Modal */}
-      {detailRow && (
-        <div className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-lg bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-              <div>
-                <h3 className="text-lg font-semibold text-slate-900">{detailRow.item?.name}</h3>
-                <p className="font-mono text-xs text-slate-500">
-                  {detailRow.item?.item_code} · {MONTHS[month - 1]} {year}
-                </p>
-              </div>
-              <button type="button" onClick={() => setDetailRow(null)} className="text-slate-400 hover:text-slate-600">
-                <X className="h-5 w-5" />
-              </button>
+      <FormModal
+        open={Boolean(detailRow)}
+        onClose={() => setDetailRow(null)}
+        icon={<CalendarRange className="h-6 w-6" />}
+        eyebrow={`${detailRow?.item?.item_code ?? ''} • ${MONTHS[month - 1]} ${year}`}
+        titleLead={detailRow?.item?.name ?? ''}
+        subtitle="Monthly stock movement breakdown and verified ledger entries."
+        maxWidth="2xl"
+      >
+        {detailRow && (
+          <div className="space-y-4 p-6">
+            <div className="grid grid-cols-4 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-center text-xs">
+              <div><span className="block text-slate-500">Beginning</span><strong className="text-sm text-slate-900">{formatNumber(detailRow.beginning_qty)}</strong></div>
+              <div><span className="block text-emerald-700">Parts In</span><strong className="text-sm text-emerald-700">+{formatNumber(detailRow.parts_in_qty)}</strong></div>
+              <div><span className="block text-red-700">Parts Out</span><strong className="text-sm text-red-700">-{formatNumber(detailRow.parts_out_qty)}</strong></div>
+              <div><span className="block text-slate-700">Ending</span><strong className="text-sm text-slate-900">{formatNumber(detailRow.ending_qty)}</strong></div>
             </div>
-            <div className="space-y-4 p-6">
-              <div className="grid grid-cols-4 gap-3 rounded-md bg-slate-50 p-3 text-center text-xs">
-                <div><span className="block text-slate-500">Beginning</span><strong className="text-sm">{formatNumber(detailRow.beginning_qty)}</strong></div>
-                <div><span className="block text-emerald-700">Parts In</span><strong className="text-sm text-emerald-700">+{formatNumber(detailRow.parts_in_qty)}</strong></div>
-                <div><span className="block text-red-700">Parts Out</span><strong className="text-sm text-red-700">-{formatNumber(detailRow.parts_out_qty)}</strong></div>
-                <div><span className="block text-slate-700">Ending</span><strong className="text-sm">{formatNumber(detailRow.ending_qty)}</strong></div>
-              </div>
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500">Movements in {MONTHS[month - 1]} {year}</h4>
-              {loadingTxns ? (
-                <p className="text-sm text-slate-500">Loading transactions...</p>
-              ) : detailTxns.length === 0 ? (
-                <p className="text-sm text-slate-500">No recorded transactions for this item in this month.</p>
-              ) : (
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500">Movements in {MONTHS[month - 1]} {year}</h4>
+            {loadingTxns ? (
+              <p className="text-sm text-slate-500">Loading transactions...</p>
+            ) : detailTxns.length === 0 ? (
+              <p className="text-sm text-slate-500">No recorded transactions for this item in this month.</p>
+            ) : (
+              <div className="overflow-x-auto rounded-xl border border-slate-200">
                 <table className="w-full text-left text-xs">
                   <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
                     <tr>
@@ -593,11 +605,11 @@ export function MonthlyInventoryClient({
                     ))}
                   </tbody>
                 </table>
-              )}
-            </div>
+              </div>
+            )}
           </div>
-        </div>
-      )}
+        )}
+      </FormModal>
     </div>
   );
 }
