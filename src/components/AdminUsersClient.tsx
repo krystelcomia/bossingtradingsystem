@@ -1,9 +1,14 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   Plus,
   Download,
+  Upload,
+  Database,
+  AlertTriangle,
+  Loader2,
   Users,
   X,
   Edit2,
@@ -33,6 +38,43 @@ type ConfirmState =
   | { type: 'delete'; user: UserProfile }
   | null;
 
+type BackupPreview = {
+  filename: string;
+  rawBackup: unknown;
+  exportedAt: string | null;
+  exportedBy: string | null;
+  system: string;
+  totalRecords: number;
+  totalMissing: number;
+  totalExisting: number;
+  modules: Array<{
+    key: string;
+    label: string;
+    backupCount: number;
+    currentCount: number;
+    missingCount: number;
+    existingCount: number;
+  }>;
+};
+
+type ImportResult = {
+  success: boolean;
+  mode: 'restore_missing' | 'overwrite';
+  restored: number;
+  updated: number;
+  skipped: number;
+  failed: number;
+  errors: string[];
+  moduleResults: Array<{
+    key: string;
+    label: string;
+    restored: number;
+    updated: number;
+    skipped: number;
+    failed: number;
+  }>;
+};
+
 export function AdminUsersClient({
   initialUsers,
   currentUserId,
@@ -40,12 +82,20 @@ export function AdminUsersClient({
   initialUsers: UserProfile[];
   currentUserId: string;
 }) {
+  const router = useRouter();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [users, setUsers] = useState<UserProfile[]>(initialUsers);
   const [modalOpen, setModalOpen] = useState(false);
   const [editUser, setEditUser] = useState<UserProfile | null>(null);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; msg: string } | null>(null);
   const [confirmState, setConfirmState] = useState<ConfirmState>(null);
+
+  const [analyzingBackup, setAnalyzingBackup] = useState(false);
+  const [backupPreview, setBackupPreview] = useState<BackupPreview | null>(null);
+  const [overwriteConfirmStep, setOverwriteConfirmStep] = useState(false);
+  const [importingMode, setImportingMode] = useState<'restore_missing' | 'overwrite' | null>(null);
+  const [importResult, setImportResult] = useState<ImportResult | null>(null);
 
   const [form, setForm] = useState({
     full_name: '',
@@ -186,6 +236,135 @@ export function AdminUsersClient({
     }
   };
 
+  const handleBackupFileSelected = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setFeedback(null);
+    setImportResult(null);
+    setOverwriteConfirmStep(false);
+
+    if (!file.name.toLowerCase().endsWith('.json')) {
+      setFeedback({
+        type: 'error',
+        msg: 'Invalid file format. Please select a valid .json BOSS TRADING backup file.',
+      });
+      return;
+    }
+
+    setAnalyzingBackup(true);
+    try {
+      const text = await file.text();
+      let parsedJson: unknown;
+      try {
+        parsedJson = JSON.parse(text);
+      } catch {
+        throw new Error('Corrupted JSON file. Unable to parse backup contents.');
+      }
+
+      const res = await fetch('/api/admin/backup/import', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: 'preview', backup: parsedJson }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error || 'Incompatible backup file.');
+      }
+
+      setBackupPreview({
+        filename: file.name,
+        rawBackup: parsedJson,
+        exportedAt: json.exportedAt,
+        exportedBy: json.exportedBy,
+        system: json.system,
+        totalRecords: json.totalRecords,
+        totalMissing: json.totalMissing,
+        totalExisting: json.totalExisting,
+        modules: json.modules,
+      });
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        msg:
+          err instanceof Error
+            ? err.message
+            : 'Failed to read or validate backup file.',
+      });
+    } finally {
+      setAnalyzingBackup(false);
+    }
+  };
+
+  const triggerAutoPreBackupDownload = async () => {
+    try {
+      const res = await fetch('/api/admin/backup');
+      if (!res.ok) return;
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const now = new Date();
+      const datePart = `${now.getFullYear()}-${String(
+        now.getMonth() + 1
+      ).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `BOSS Trading Database Backup_${datePart} (Pre-Restore).json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch {
+      // Non-blocking fallback
+    }
+  };
+
+  const executeBackupImport = async (mode: 'restore_missing' | 'overwrite') => {
+    if (!backupPreview) return;
+    setImportingMode(mode);
+    setFeedback(null);
+
+    try {
+      if (mode === 'overwrite') {
+        await triggerAutoPreBackupDownload();
+      }
+
+      const res = await fetch('/api/admin/backup/import', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode, backup: backupPreview.rawBackup }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error || 'Database restore failed.');
+      }
+
+      setImportResult(json as ImportResult);
+      setOverwriteConfirmStep(false);
+      await reload();
+      router.refresh();
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        msg:
+          err instanceof Error ? err.message : 'Database import failed.',
+      });
+      setBackupPreview(null);
+      setOverwriteConfirmStep(false);
+    } finally {
+      setImportingMode(null);
+    }
+  };
+
+  const closeImportModal = () => {
+    if (importingMode) return;
+    setBackupPreview(null);
+    setOverwriteConfirmStep(false);
+    setImportResult(null);
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -195,12 +374,32 @@ export function AdminUsersClient({
         subtitle="Manage employee accounts, role-based access control, and database JSON backups."
         actions={
           <>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".json,application/json"
+              onChange={handleBackupFileSelected}
+              className="hidden"
+            />
             <a
               href="/api/admin/backup"
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
             >
               <Download className="h-4 w-4" /> Download DB Backup
             </a>
+            <button
+              type="button"
+              disabled={analyzingBackup}
+              onClick={() => fileInputRef.current?.click()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/50 bg-amber-500/15 px-3 py-2 text-xs font-semibold text-amber-200 transition-colors hover:bg-amber-500/25 disabled:opacity-50"
+            >
+              {analyzingBackup ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Upload className="h-4 w-4" />
+              )}
+              {analyzingBackup ? 'Analyzing...' : 'Import DB File'}
+            </button>
             <button
               type="button"
               onClick={() => setModalOpen(true)}
@@ -548,6 +747,306 @@ export function AdminUsersClient({
         onConfirm={executeConfirm}
         onCancel={() => setConfirmState(null)}
       />
+
+      {/* Database Import Preview, Options, Progress & Summary Modal */}
+      <FormModal
+        open={Boolean(backupPreview)}
+        onClose={closeImportModal}
+        icon={<Database className="h-6 w-6" />}
+        eyebrow="Administration • Database Restore"
+        titleLead={
+          importResult
+            ? 'Import'
+            : overwriteConfirmStep
+            ? 'Confirm'
+            : 'Database'
+        }
+        titleAccent={
+          importResult
+            ? 'Completed'
+            : overwriteConfirmStep
+            ? 'Overwrite & Restore'
+            : 'Backup Summary'
+        }
+        subtitle={
+          backupPreview
+            ? `File: ${backupPreview.filename}`
+            : 'Inspect backup contents before restoring.'
+        }
+        maxWidth="3xl"
+      >
+        {backupPreview && (
+          <div>
+            {importingMode ? (
+              <div className="flex flex-col items-center justify-center gap-3 px-6 py-12 text-center">
+                <Loader2 className="h-10 w-10 animate-spin text-orange-600" />
+                <div className="text-base font-bold text-slate-900">
+                  {importingMode === 'overwrite'
+                    ? 'Overwriting & Restoring Database...'
+                    : 'Restoring Missing Records...'}
+                </div>
+                <p className="max-w-md text-xs text-slate-500">
+                  Processing records in dependency order while preserving foreign keys and data integrity. Please do not close this window.
+                </p>
+              </div>
+            ) : importResult ? (
+              <>
+                <div className="space-y-4 p-6">
+                  <div
+                    className={`flex items-start gap-3 rounded-xl border p-4 text-sm ${
+                      importResult.failed === 0
+                        ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                        : 'border-amber-200 bg-amber-50 text-amber-900'
+                    }`}
+                  >
+                    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" />
+                    <div>
+                      <div className="font-bold">
+                        {importResult.failed === 0
+                          ? 'Database restore completed successfully.'
+                          : 'Database restore completed with some errors.'}
+                      </div>
+                      <div className="mt-0.5 text-xs">
+                        Mode:{' '}
+                        {importResult.mode === 'overwrite'
+                          ? 'Overwrite / Restore Database'
+                          : 'Restore Missing Records Only'}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-center">
+                      <div className="text-[11px] font-semibold uppercase text-emerald-700">Restored</div>
+                      <div className="mt-1 text-xl font-bold text-emerald-800">{importResult.restored}</div>
+                    </div>
+                    <div className="rounded-xl border border-orange-200 bg-orange-50/70 p-3 text-center">
+                      <div className="text-[11px] font-semibold uppercase text-orange-700">Updated</div>
+                      <div className="mt-1 text-xl font-bold text-orange-800">{importResult.updated}</div>
+                    </div>
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
+                      <div className="text-[11px] font-semibold uppercase text-slate-600">Skipped</div>
+                      <div className="mt-1 text-xl font-bold text-slate-800">{importResult.skipped}</div>
+                    </div>
+                    <div className="rounded-xl border border-red-200 bg-red-50/70 p-3 text-center">
+                      <div className="text-[11px] font-semibold uppercase text-red-700">Failed</div>
+                      <div className="mt-1 text-xl font-bold text-red-800">{importResult.failed}</div>
+                    </div>
+                  </div>
+
+                  {importResult.errors.length > 0 && (
+                    <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800">
+                      <div className="mb-1 font-bold">Error Details:</div>
+                      <ul className="list-disc space-y-0.5 pl-4">
+                        {importResult.errors.map((err, i) => (
+                          <li key={i}>{err}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  <div className="max-h-60 overflow-y-auto rounded-xl border border-slate-200">
+                    <table className="w-full text-left text-xs">
+                      <thead className="sticky top-0 bg-slate-100 text-slate-600">
+                        <tr>
+                          <th className="px-3 py-2 font-semibold">Module</th>
+                          <th className="px-3 py-2 text-right font-semibold">Restored</th>
+                          <th className="px-3 py-2 text-right font-semibold">Updated</th>
+                          <th className="px-3 py-2 text-right font-semibold">Skipped</th>
+                          <th className="px-3 py-2 text-right font-semibold">Failed</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-200">
+                        {importResult.moduleResults.map((m) => (
+                          <tr key={m.key}>
+                            <td className="px-3 py-2 font-medium text-slate-800">{m.label}</td>
+                            <td className="px-3 py-2 text-right font-semibold text-emerald-700">{m.restored}</td>
+                            <td className="px-3 py-2 text-right font-semibold text-orange-700">{m.updated}</td>
+                            <td className="px-3 py-2 text-right text-slate-600">{m.skipped}</td>
+                            <td className="px-3 py-2 text-right font-semibold text-red-700">{m.failed}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+                <div className={FORM_FOOTER_CLS}>
+                  <button
+                    type="button"
+                    onClick={closeImportModal}
+                    className={FORM_SUBMIT_BTN_CLS}
+                  >
+                    Done &amp; Refresh
+                  </button>
+                </div>
+              </>
+            ) : overwriteConfirmStep ? (
+              <>
+                <div className="space-y-4 p-6">
+                  <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">
+                    <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
+                    <div className="space-y-1">
+                      <div className="font-bold">
+                        Warning: Existing Database Records Will Be Overwritten
+                      </div>
+                      <p className="text-xs leading-relaxed text-red-800">
+                        You are about to overwrite{' '}
+                        <strong>{backupPreview.totalExisting}</strong> existing
+                        record(s) and restore{' '}
+                        <strong>{backupPreview.totalMissing}</strong> missing
+                        record(s) from{' '}
+                        <span className="font-semibold">{backupPreview.filename}</span>.
+                        Any newer edits made after this backup was created may be overwritten.
+                      </p>
+                      <p className="text-xs font-medium text-red-900">
+                        A safety backup of the current database will automatically download before the restore begins.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                <div className={FORM_FOOTER_CLS}>
+                  <button
+                    type="button"
+                    onClick={() => setOverwriteConfirmStep(false)}
+                    className={FORM_CANCEL_BTN_CLS}
+                  >
+                    Back
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => executeBackupImport('overwrite')}
+                    className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700"
+                  >
+                    <AlertTriangle className="h-4 w-4" />
+                    Confirm Overwrite &amp; Restore
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="space-y-4 p-6">
+                  <div className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs sm:grid-cols-3">
+                    <div>
+                      <span className="block text-slate-500">Backup Date &amp; Time</span>
+                      <strong className="text-slate-900">
+                        {backupPreview.exportedAt
+                          ? new Date(backupPreview.exportedAt).toLocaleString()
+                          : 'Unknown'}
+                      </strong>
+                    </div>
+                    <div>
+                      <span className="block text-slate-500">Exported By</span>
+                      <strong className="text-slate-900">
+                        {backupPreview.exportedBy || 'Administrator'}
+                      </strong>
+                    </div>
+                    <div>
+                      <span className="block text-slate-500">Modules Detected</span>
+                      <strong className="text-slate-900">
+                        {backupPreview.modules.length} modules
+                      </strong>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-3">
+                    <div className="rounded-xl border border-slate-200 bg-white p-3 text-center">
+                      <div className="text-[11px] font-semibold uppercase text-slate-500">
+                        Total Records
+                      </div>
+                      <div className="mt-1 text-xl font-bold text-slate-900">
+                        {backupPreview.totalRecords}
+                      </div>
+                    </div>
+                    <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-center">
+                      <div className="text-[11px] font-semibold uppercase text-emerald-700">
+                        Missing (Restorable)
+                      </div>
+                      <div className="mt-1 text-xl font-bold text-emerald-800">
+                        {backupPreview.totalMissing}
+                      </div>
+                    </div>
+                    <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-center">
+                      <div className="text-[11px] font-semibold uppercase text-amber-700">
+                        Already Exists
+                      </div>
+                      <div className="mt-1 text-xl font-bold text-amber-800">
+                        {backupPreview.totalExisting}
+                      </div>
+                    </div>
+                  </div>
+
+                  {backupPreview.totalExisting > 0 && (
+                    <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                      <div>
+                        <strong>Conflict Notice:</strong>{' '}
+                        {backupPreview.totalExisting} record(s) in this backup
+                        already exist in the current database. Choose{' '}
+                        <strong>Restore Missing Records Only</strong> to keep
+                        existing data untouched, or{' '}
+                        <strong>Overwrite / Restore Database</strong> to replace
+                        them.
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="max-h-56 overflow-y-auto rounded-xl border border-slate-200">
+                    <table className="w-full text-left text-xs">
+                      <thead className="sticky top-0 bg-slate-100 text-slate-600">
+                        <tr>
+                          <th className="px-3 py-2 font-semibold">Module</th>
+                          <th className="px-3 py-2 text-right font-semibold">In Backup</th>
+                          <th className="px-3 py-2 text-right font-semibold">Current DB</th>
+                          <th className="px-3 py-2 text-right font-semibold">Missing (New)</th>
+                          <th className="px-3 py-2 text-right font-semibold">Existing (Conflict)</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-200">
+                        {backupPreview.modules.map((m) => (
+                          <tr key={m.key}>
+                            <td className="px-3 py-2 font-medium text-slate-800">{m.label}</td>
+                            <td className="px-3 py-2 text-right font-semibold text-slate-900">{m.backupCount}</td>
+                            <td className="px-3 py-2 text-right text-slate-600">{m.currentCount}</td>
+                            <td className="px-3 py-2 text-right font-semibold text-emerald-700">{m.missingCount}</td>
+                            <td className="px-3 py-2 text-right font-semibold text-amber-700">{m.existingCount}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-slate-200 bg-slate-50/80 px-6 py-4">
+                  <button
+                    type="button"
+                    onClick={closeImportModal}
+                    className={FORM_CANCEL_BTN_CLS}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={backupPreview.totalMissing === 0}
+                    onClick={() => executeBackupImport('restore_missing')}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-600 bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <CheckCircle2 className="h-4 w-4" />
+                    Restore Missing Records Only
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setOverwriteConfirmStep(true)}
+                    className={FORM_SUBMIT_BTN_CLS}
+                  >
+                    <Database className="h-4 w-4" />
+                    Overwrite / Restore Database
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+      </FormModal>
     </div>
   );
 }
