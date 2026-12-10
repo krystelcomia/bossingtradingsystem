@@ -18,6 +18,7 @@ import { fetchAllInventoryItems } from '@/lib/supabase/queries';
 import type { InventoryItem } from '@/lib/types';
 import { formatCurrency, formatDate, formatNumber, getStockStatus } from '@/lib/utils';
 import { StatusBadge } from '@/components/StatusBadge';
+import { KpiCard } from '@/components/KpiCard';
 
 export default async function DashboardPage() {
   const profile = await requireAuth();
@@ -157,27 +158,17 @@ export default async function DashboardPage() {
       </div>
 
       {/* 11 Summary KPI Cards */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
-        {kpis.map((k) => {
-          const Icon = k.icon;
-          return (
-            <Link
-              key={k.label}
-              href={k.href}
-              className="group rounded-xl border border-slate-200/90 bg-white p-4 shadow-xs transition-all hover:border-orange-400 hover:shadow-md"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 group-hover:text-slate-700">
-                  {k.label}
-                </span>
-                <span className={`rounded-lg p-1.5 ${k.badge}`}>
-                  <Icon className="h-3.5 w-3.5" />
-                </span>
-              </div>
-              <div className={`mt-2 text-2xl font-bold tracking-tight ${k.tone}`}>{k.value}</div>
-            </Link>
-          );
-        })}
+      <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+        {kpis.map((k, idx) => (
+          <Link key={k.label} href={k.href} className="block">
+            <KpiCard
+              label={k.label}
+              value={k.value}
+              icon={k.icon}
+              variant={idx % 2 === 0 ? 'orange' : 'dark'}
+            />
+          </Link>
+        ))}
       </div>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">

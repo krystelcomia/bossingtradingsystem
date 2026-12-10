@@ -1,12 +1,13 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { Plus, Search, Edit2, Archive, RotateCcw, Tags, X, FileSpreadsheet, FileText, Printer } from 'lucide-react';
+import { Plus, Search, Edit2, Archive, RotateCcw, Tags, X, FileSpreadsheet, FileText, Printer, CheckCircle2, Package } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import type { Category, UserRole } from '@/lib/types';
 import { exportToExcel, exportToPdf } from '@/lib/export';
 import { ConfirmDialog } from './ConfirmDialog';
 import { StatusBadge } from './StatusBadge';
+import { KpiCard } from './KpiCard';
 
 export function CategoriesClient({
   initialCategories,
@@ -135,9 +136,9 @@ export function CategoriesClient({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
+        <div className="border-l-4 border-[#f97316] pl-3.5">
           <h1 className="text-2xl font-bold text-slate-900">Categories</h1>
           <p className="text-sm text-slate-500">
             Organize parts and equipment supplies into standardized inventory categories.
@@ -166,7 +167,7 @@ export function CategoriesClient({
                 }))
               )
             }
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="btn-secondary-pill"
           >
             <FileSpreadsheet className="h-4 w-4 text-emerald-700" /> Excel
           </button>
@@ -193,14 +194,14 @@ export function CategoriesClient({
                 }))
               )
             }
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="btn-secondary-pill"
           >
             <FileText className="h-4 w-4 text-red-700" /> PDF
           </button>
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="btn-secondary-pill"
           >
             <Printer className="h-4 w-4" /> Print
           </button>
@@ -208,7 +209,7 @@ export function CategoriesClient({
             <button
               type="button"
               onClick={openCreate}
-              className="inline-flex items-center gap-2 rounded-md bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700"
+              className="btn-primary-orange"
             >
               <Plus className="h-4 w-4" />
               Add New
@@ -217,21 +218,15 @@ export function CategoriesClient({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-xs">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Categories</div>
-          <div className="mt-1 text-2xl font-bold text-slate-900">{categories.length}</div>
-        </div>
-        <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/50 p-4 shadow-xs">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-800">Active Categories</div>
-          <div className="mt-1 text-2xl font-bold text-emerald-900">{categories.filter((c) => !c.is_archived).length}</div>
-        </div>
-        <div className="rounded-xl border border-orange-200/80 bg-orange-50/50 p-4 shadow-xs">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-orange-800">Categorized Items</div>
-          <div className="mt-1 text-2xl font-bold text-orange-900">
-            {categories.reduce((acc, c) => acc + (c.item_count ?? 0), 0)}
-          </div>
-        </div>
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+        <KpiCard label="Total Categories" value={categories.length} icon={Tags} variant="orange" />
+        <KpiCard label="Active Categories" value={categories.filter((c) => !c.is_archived).length} icon={CheckCircle2} variant="dark" />
+        <KpiCard
+          label="Categorized Items"
+          value={categories.reduce((acc, c) => acc + (c.item_count ?? 0), 0)}
+          icon={Package}
+          variant="orange"
+        />
       </div>
 
       {feedback && (
@@ -246,18 +241,18 @@ export function CategoriesClient({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs">
         <div className="relative w-full sm:w-72">
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+          <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-slate-400" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search categories..."
-            className="w-full rounded-md border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-orange-500 focus:outline-none"
+            className="w-full rounded-full border border-slate-200 bg-slate-50/60 py-2 pl-10 pr-4 text-sm focus:border-orange-500 focus:bg-white focus:outline-none"
           />
         </div>
-        <label className="flex items-center gap-2 text-sm text-slate-600">
+        <label className="flex items-center gap-2 px-2 text-sm font-medium text-slate-600">
           <input
             type="checkbox"
             checked={showArchived}
@@ -268,10 +263,10 @@ export function CategoriesClient({
         </label>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div className="table-card">
         <div className="table-scroll max-h-[calc(100vh-370px)] min-h-[240px] overflow-auto print:max-h-none print:overflow-visible">
           <table className="w-full text-left text-sm">
-            <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-600 shadow-[0_1px_0_0_#e2e8f0]">
+            <thead className="table-head-dark">
               <tr>
                 <th className="px-4 py-3">Code</th>
                 <th className="px-4 py-3">Category Name</th>

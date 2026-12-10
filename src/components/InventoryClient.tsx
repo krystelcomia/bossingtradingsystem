@@ -15,6 +15,8 @@ import {
   FileSpreadsheet,
   FileText,
   Printer,
+  Boxes,
+  XCircle,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { fetchAllInventoryItems } from '@/lib/supabase/queries';
@@ -29,6 +31,7 @@ import { formatCurrency, formatDate, formatNumber, getStockStatus } from '@/lib/
 import { exportToExcel, exportToPdf } from '@/lib/export';
 import { StatusBadge } from './StatusBadge';
 import { ConfirmDialog } from './ConfirmDialog';
+import { KpiCard } from './KpiCard';
 
 const UNITS = ['pcs', 'sets', 'liters', 'pails', 'drums', 'boxes', 'meters', 'kg', 'rolls', 'gallons'];
 
@@ -279,9 +282,9 @@ export function InventoryClient({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
+        <div className="border-l-4 border-[#f97316] pl-3.5">
           <h1 className="text-2xl font-bold text-slate-900">
             {mode === 'inventory' ? 'Inventory Monitoring' : 'Parts Lists (Master Catalog)'}
           </h1>
@@ -320,7 +323,7 @@ export function InventoryClient({
                 }))
               )
             }
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="btn-secondary-pill"
           >
             <FileSpreadsheet className="h-4 w-4 text-emerald-700" /> Excel
           </button>
@@ -352,14 +355,14 @@ export function InventoryClient({
                 'landscape'
               )
             }
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="btn-secondary-pill"
           >
             <FileText className="h-4 w-4 text-red-700" /> PDF
           </button>
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="btn-secondary-pill"
           >
             <Printer className="h-4 w-4" /> Print
           </button>
@@ -367,7 +370,7 @@ export function InventoryClient({
             <button
               type="button"
               onClick={openCreate}
-              className="inline-flex items-center gap-2 rounded-md bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700"
+              className="btn-primary-orange"
             >
               <Plus className="h-4 w-4" />
               Add New
@@ -377,25 +380,11 @@ export function InventoryClient({
       </div>
 
       {mode === 'inventory' && (
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <div className="rounded-lg border border-slate-200 bg-white p-4">
-            <div className="text-xs font-semibold uppercase text-slate-500">Active SKUs</div>
-            <div className="mt-1 text-2xl font-bold text-slate-900">{summary.totalItems}</div>
-          </div>
-          <div className="rounded-lg border border-slate-200 bg-white p-4">
-            <div className="text-xs font-semibold uppercase text-slate-500">Total Units On Hand</div>
-            <div className="mt-1 text-2xl font-bold text-slate-900">{formatNumber(summary.totalOnHand)}</div>
-          </div>
-          <div className="rounded-lg border border-amber-200 bg-amber-50/70 p-4">
-            <div className="flex items-center gap-1.5 text-xs font-semibold uppercase text-amber-800">
-              <AlertTriangle className="h-3.5 w-3.5" /> Low Stock Items
-            </div>
-            <div className="mt-1 text-2xl font-bold text-amber-900">{summary.lowStock}</div>
-          </div>
-          <div className="rounded-lg border border-red-200 bg-red-50/70 p-4">
-            <div className="text-xs font-semibold uppercase text-red-800">Out of Stock</div>
-            <div className="mt-1 text-2xl font-bold text-red-900">{summary.outOfStock}</div>
-          </div>
+        <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+          <KpiCard label="Active SKUs" value={summary.totalItems} icon={Package} variant="orange" />
+          <KpiCard label="Total Units On Hand" value={formatNumber(summary.totalOnHand)} icon={Boxes} variant="dark" />
+          <KpiCard label="Low Stock Items" value={summary.lowStock} icon={AlertTriangle} variant="orange" />
+          <KpiCard label="Out of Stock" value={summary.outOfStock} icon={XCircle} variant="dark" />
         </div>
       )}
 
@@ -411,21 +400,21 @@ export function InventoryClient({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white p-4">
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs">
         <div className="relative min-w-[220px] flex-1">
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+          <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-slate-400" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by item name, part number, or item code..."
-            className="w-full rounded-md border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-orange-500 focus:outline-none"
+            className="w-full rounded-full border border-slate-200 bg-slate-50/60 py-2 pl-10 pr-4 text-sm focus:border-orange-500 focus:bg-white focus:outline-none"
           />
         </div>
         <select
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value)}
-          className="rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none"
+          className="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm text-slate-700 focus:border-orange-500 focus:outline-none"
         >
           <option value="ALL">All Categories</option>
           {categories.map((c) => (
@@ -437,14 +426,14 @@ export function InventoryClient({
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none"
+          className="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm text-slate-700 focus:border-orange-500 focus:outline-none"
         >
           <option value="ALL">All Availability</option>
           <option value="In Stock">In Stock</option>
           <option value="Low Stock">Low Stock</option>
           <option value="Out of Stock">Out of Stock</option>
         </select>
-        <label className="flex items-center gap-2 text-sm text-slate-600">
+        <label className="flex items-center gap-2 px-2 text-sm font-medium text-slate-600">
           <input
             type="checkbox"
             checked={showArchived}
@@ -455,39 +444,39 @@ export function InventoryClient({
         </label>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div className="table-card">
         <div
           ref={scrollContainerRef}
           className="table-scroll max-h-[calc(100vh-370px)] min-h-[260px] overflow-auto print:max-h-none print:overflow-visible"
         >
           <table className="w-full text-left text-sm">
-            <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-600 shadow-[0_1px_0_0_#e2e8f0]">
+            <thead className="table-head-dark">
               <tr>
-                <th className="px-4 py-3">
-                  <button type="button" onClick={() => toggleSort('item_code')} className="inline-flex items-center gap-1 hover:text-slate-900">
+                <th className="px-4 py-3.5">
+                  <button type="button" onClick={() => toggleSort('item_code')} className="inline-flex items-center gap-1 hover:text-orange-400">
                     Code <ArrowUpDown className="h-3 w-3" />
                   </button>
                 </th>
-                <th className="px-4 py-3">
-                  <button type="button" onClick={() => toggleSort('name')} className="inline-flex items-center gap-1 hover:text-slate-900">
+                <th className="px-4 py-3.5">
+                  <button type="button" onClick={() => toggleSort('name')} className="inline-flex items-center gap-1 hover:text-orange-400">
                     Item Name <ArrowUpDown className="h-3 w-3" />
                   </button>
                 </th>
-                <th className="px-4 py-3">Category</th>
-                <th className="px-4 py-3 text-right">
-                  <button type="button" onClick={() => toggleSort('quantity_on_hand')} className="inline-flex items-center gap-1 hover:text-slate-900">
+                <th className="px-4 py-3.5">Category</th>
+                <th className="px-4 py-3.5 text-right">
+                  <button type="button" onClick={() => toggleSort('quantity_on_hand')} className="inline-flex items-center gap-1 hover:text-orange-400">
                     On Hand <ArrowUpDown className="h-3 w-3" />
                   </button>
                 </th>
-                <th className="px-4 py-3 text-right">Min Level</th>
-                <th className="px-4 py-3">Unit</th>
+                <th className="px-4 py-3.5 text-right">Min Level</th>
+                <th className="px-4 py-3.5">Unit</th>
                 {mode === 'parts-list' ? (
-                  <th className="px-4 py-3">Preferred Supplier</th>
+                  <th className="px-4 py-3.5">Preferred Supplier</th>
                 ) : (
-                  <th className="px-4 py-3 text-right">Issued Total</th>
+                  <th className="px-4 py-3.5 text-right">Issued Total</th>
                 )}
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Actions</th>
+                <th className="px-4 py-3.5">Status</th>
+                <th className="px-4 py-3.5 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">

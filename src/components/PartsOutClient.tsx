@@ -11,6 +11,9 @@ import {
   X,
   FileSpreadsheet,
   FileText,
+  CheckCircle2,
+  Truck,
+  Boxes,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import type {
@@ -25,6 +28,7 @@ import { formatDate } from '@/lib/utils';
 import { exportToExcel, exportToPdf } from '@/lib/export';
 import { StatusBadge } from './StatusBadge';
 import { ConfirmDialog } from './ConfirmDialog';
+import { KpiCard } from './KpiCard';
 
 interface OutLine {
   item_id: string;
@@ -199,9 +203,9 @@ export function PartsOutClient({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="no-print flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
+        <div className="border-l-4 border-[#f97316] pl-3.5">
           <h1 className="text-2xl font-bold text-slate-900">Parts Out (Issued Stock)</h1>
           <p className="text-sm text-slate-500">
             Issue parts to company trucks, heavy equipment, or maintenance jobs with automatic stock deduction.
@@ -232,7 +236,7 @@ export function PartsOutClient({
                 }))
               )
             }
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="btn-secondary-pill"
           >
             <FileSpreadsheet className="h-4 w-4 text-emerald-700" /> Excel
           </button>
@@ -259,14 +263,14 @@ export function PartsOutClient({
                 }))
               )
             }
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="btn-secondary-pill"
           >
             <FileText className="h-4 w-4 text-red-700" /> PDF
           </button>
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="btn-secondary-pill"
           >
             <Printer className="h-4 w-4" /> Print
           </button>
@@ -277,7 +281,7 @@ export function PartsOutClient({
                 setIdempotencyKey(crypto.randomUUID());
                 setModalOpen(true);
               }}
-              className="inline-flex items-center gap-2 rounded-md bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700"
+              className="btn-primary-orange"
             >
               <Plus className="h-4 w-4" />
               Add New
@@ -287,23 +291,11 @@ export function PartsOutClient({
       </div>
 
       {/* Summary Statistics */}
-      <div className="no-print grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-xs">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Releases</div>
-          <div className="mt-1 text-2xl font-bold text-slate-900">{partsOutStats.total}</div>
-        </div>
-        <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/50 p-4 shadow-xs">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-800">Confirmed</div>
-          <div className="mt-1 text-2xl font-bold text-emerald-900">{partsOutStats.confirmed}</div>
-        </div>
-        <div className="rounded-xl border border-orange-200/80 bg-orange-50/50 p-4 shadow-xs">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-orange-800">Fleet Assigned</div>
-          <div className="mt-1 text-2xl font-bold text-orange-900">{partsOutStats.fleetAssigned}</div>
-        </div>
-        <div className="rounded-xl border border-red-200/80 bg-red-50/50 p-4 shadow-xs">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-red-800">Units Issued</div>
-          <div className="mt-1 text-2xl font-bold text-red-900">-{partsOutStats.totalUnits}</div>
-        </div>
+      <div className="no-print grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+        <KpiCard label="Total Releases" value={partsOutStats.total} icon={ArrowUpFromLine} variant="orange" />
+        <KpiCard label="Confirmed" value={partsOutStats.confirmed} icon={CheckCircle2} variant="dark" />
+        <KpiCard label="Fleet Assigned" value={partsOutStats.fleetAssigned} icon={Truck} variant="orange" />
+        <KpiCard label="Units Issued" value={`-${partsOutStats.totalUnits}`} icon={Boxes} variant="dark" />
       </div>
 
       {feedback && (
@@ -318,21 +310,21 @@ export function PartsOutClient({
         </div>
       )}
 
-      <div className="no-print flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white p-4">
+      <div className="no-print flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs">
         <div className="relative min-w-[220px] flex-1">
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+          <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-slate-400" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by POUT #, requester, purpose, truck/equipment..."
-            className="w-full rounded-md border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-orange-500 focus:outline-none"
+            className="w-full rounded-full border border-slate-200 bg-slate-50/60 py-2 pl-10 pr-4 text-sm focus:border-orange-500 focus:bg-white focus:outline-none"
           />
         </div>
         <select
           value={assignmentFilter}
           onChange={(e) => setAssignmentFilter(e.target.value)}
-          className="rounded-md border border-slate-300 px-3 py-2 text-sm"
+          className="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm text-slate-700 focus:border-orange-500 focus:outline-none"
         >
           <option value="ALL">All Assignments</option>
           {ASSIGNMENTS.map((a) => (
@@ -341,7 +333,7 @@ export function PartsOutClient({
         </select>
       </div>
 
-      <div className="print-container overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div className="print-container table-card">
         <div className="hidden items-center gap-3 border-b border-slate-300 p-4 print:flex">
           <img
             src="/images/boss-logo.png"
@@ -355,7 +347,7 @@ export function PartsOutClient({
         </div>
         <div className="table-scroll max-h-[calc(100vh-370px)] min-h-[240px] overflow-auto print:max-h-none print:overflow-visible">
           <table className="w-full text-left text-sm">
-            <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-600 shadow-[0_1px_0_0_#e2e8f0]">
+            <thead className="table-head-dark">
               <tr>
                 <th className="px-4 py-3">Reference #</th>
                 <th className="px-4 py-3">Date</th>
