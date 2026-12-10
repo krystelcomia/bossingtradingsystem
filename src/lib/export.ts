@@ -358,6 +358,31 @@ function formatCellForDisplay(val: unknown, kind: ColumnKind): string {
   return String(val);
 }
 
+let cachedPrintLogoDataUrl: string | null = null;
+
+async function getPrintLogoSrc(): Promise<string> {
+  if (typeof window === 'undefined') return '/images/boss-print-logo.png';
+  if (cachedPrintLogoDataUrl) return cachedPrintLogoDataUrl;
+
+  const url = `${window.location.origin}/images/boss-print-logo.png`;
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return url;
+    const blob = await res.blob();
+    const dataUrl = await new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () =>
+        resolve(typeof reader.result === 'string' ? reader.result : url);
+      reader.onerror = () => resolve(url);
+      reader.readAsDataURL(blob);
+    });
+    cachedPrintLogoDataUrl = dataUrl;
+    return dataUrl;
+  } catch {
+    return url;
+  }
+}
+
 export function printHtmlDocument(
   bodyHtml: string,
   documentTitle: string,
@@ -370,10 +395,11 @@ export function printHtmlDocument(
   iframe.style.position = 'fixed';
   iframe.style.right = '0';
   iframe.style.bottom = '0';
-  iframe.style.width = '0';
-  iframe.style.height = '0';
+  iframe.style.width = '1px';
+  iframe.style.height = '1px';
+  iframe.style.opacity = '0';
+  iframe.style.pointerEvents = 'none';
   iframe.style.border = '0';
-  iframe.style.visibility = 'hidden';
   document.body.appendChild(iframe);
 
   const doc = iframe.contentDocument || iframe.contentWindow?.document;
@@ -391,7 +417,7 @@ export function printHtmlDocument(
   <style>
     @page {
       size: A4 ${orientation};
-      margin: 16mm 18mm 18mm 18mm;
+      margin: 14mm 15mm 16mm 15mm;
       @bottom-left {
         content: "BOSS TRADING — Inventory & Fleet Operations";
         font-family: 'Aptos', 'Arial', sans-serif;
@@ -418,10 +444,10 @@ export function printHtmlDocument(
       print-color-adjust: exact;
     }
     table.report-table {
-      width: 96%;
-      margin: 0 auto;
+      width: 100%;
+      margin: 0;
       border-collapse: collapse;
-      table-layout: fixed;
+      table-layout: auto;
     }
     table.report-table thead {
       display: table-header-group;
@@ -431,47 +457,34 @@ export function printHtmlDocument(
       page-break-inside: avoid;
     }
     .doc-header-cell {
-      padding: 0 0 12px 0;
+      padding: 0 0 10px 0;
       border: none;
       background: #ffffff;
-      text-align: center;
+      text-align: left;
       font-weight: normal;
     }
     .doc-header-wrap {
       border-top: 3px solid #f97316;
       border-bottom: 1.5px solid #cbd5e1;
-      padding: 12px 0 10px 0;
+      padding: 10px 0 8px 0;
+    }
+    .logo-wrap {
       text-align: center;
+      margin-bottom: 10px;
     }
     .brand-logo {
-      display: block;
-      height: 48px;
+      display: inline-block;
+      height: 54px;
       width: auto;
-      margin: 0 auto 10px auto;
+      max-width: 240px;
       object-fit: contain;
     }
-    .brand-name {
+    .report-title {
       font-size: 13pt;
       font-weight: 700;
-      letter-spacing: 0.05em;
       color: #111827;
-      line-height: 1.25;
-      margin: 0;
-    }
-    .brand-name span {
-      color: #ea580c;
-    }
-    .brand-sub {
-      font-size: 10.5pt;
-      color: #475569;
-      margin: 2px 0 0 0;
-      line-height: 1.3;
-    }
-    .report-title {
-      font-size: 12pt;
-      font-weight: 700;
-      color: #1e293b;
-      margin: 10px 0 4px 0;
+      text-align: left;
+      margin: 0 0 4px 0;
       line-height: 1.25;
     }
     .meta-row {
@@ -480,31 +493,31 @@ export function printHtmlDocument(
       align-items: center;
       font-size: 9pt;
       color: #475569;
-      margin-top: 8px;
-      padding-top: 6px;
-      border-top: 1px dashed #e2e8f0;
+      margin-top: 4px;
     }
     th.col-th {
       background-color: #1a1d21;
       color: #ffffff;
-      font-size: 12pt;
+      font-size: 11pt;
       font-weight: 700;
-      padding: 7px 8px;
+      padding: 6px 7px;
       border: 1px solid #1a1d21;
       border-bottom: 2px solid #f97316;
       vertical-align: middle;
-      word-break: normal;
-      overflow-wrap: break-word;
+      white-space: nowrap;
     }
     td.col-td {
-      font-size: 12pt;
+      font-size: 11pt;
       font-weight: 400;
-      padding: 7px 8px;
+      padding: 6px 7px;
       border: 1px solid #cbd5e1;
       vertical-align: middle;
       word-break: normal;
       overflow-wrap: break-word;
-      line-height: 1.35;
+      line-height: 1.3;
+    }
+    td.nowrap-col {
+      white-space: nowrap;
     }
     table.report-table tbody tr:nth-child(even) {
       background-color: #f8fafc;
@@ -515,7 +528,7 @@ export function printHtmlDocument(
     .empty-row {
       text-align: center;
       color: #64748b;
-      font-size: 12pt;
+      font-size: 11pt;
       padding: 18px;
       font-style: italic;
       border: 1px solid #cbd5e1;
@@ -553,16 +566,15 @@ export function printHtmlDocument(
     setTimeout(cleanup, 60000);
   };
 
-  // Wait for logo image inside iframe to finish loading before opening print dialog
   const imgs = Array.from(doc.images);
   if (imgs.length === 0) {
-    setTimeout(triggerPrint, 120);
+    setTimeout(triggerPrint, 100);
   } else {
     let remaining = imgs.length;
     const onDone = () => {
       remaining -= 1;
       if (remaining <= 0) {
-        setTimeout(triggerPrint, 80);
+        setTimeout(triggerPrint, 60);
       }
     };
     imgs.forEach((img) => {
@@ -573,37 +585,19 @@ export function printHtmlDocument(
         img.addEventListener('error', onDone, { once: true });
       }
     });
-    setTimeout(triggerPrint, 1500);
+    setTimeout(triggerPrint, 1200);
   }
 }
 
-export function printReport(
+export async function printReport(
   title: string,
   subtitle: string,
   columns: ExportColumn[],
   rows: Record<string, unknown>[],
   orientation: 'portrait' | 'landscape' = 'portrait'
 ) {
+  const logoSrc = await getPrintLogoSrc();
   const colKinds = columns.map((c) => detectColumnKind(c.header));
-
-  // Compute proportional column widths so any table fits cleanly inside A4 Portrait
-  const weights = columns.map((col, idx) => {
-    const kind = colKinds[idx];
-    const hLen = col.header.length;
-    let maxSample = hLen;
-    for (let i = 0; i < Math.min(rows.length, 40); i++) {
-      const text = formatCellForDisplay(rows[i][col.key], kind);
-      maxSample = Math.max(maxSample, Math.min(text.length, 38));
-    }
-    if (kind === 'code') return Math.max(10, Math.min(maxSample * 0.9, 15));
-    if (kind === 'date') return 12;
-    if (kind === 'number' || kind === 'currency') return Math.max(10, Math.min(maxSample * 0.95, 14));
-    return Math.max(15, Math.min(maxSample * 1.1, 30));
-  });
-  const totalWeight = weights.reduce((a, b) => a + b, 0) || 1;
-  const colgroup = `<colgroup>${weights
-    .map((w) => `<col style="width: ${((w / totalWeight) * 100).toFixed(2)}%;" />`)
-    .join('')}</colgroup>`;
 
   const alignClass = (kind: ColumnKind) =>
     kind === 'currency' || kind === 'number'
@@ -629,27 +623,28 @@ export function printReport(
                 .map((c, idx) => {
                   const kind = colKinds[idx];
                   const text = formatCellForDisplay(row[c.key], kind);
-                  return `<td class="col-td ${alignClass(kind)}">${escapeHtml(text)}</td>`;
+                  const nowrap =
+                    kind === 'code' ||
+                    kind === 'date' ||
+                    kind === 'number' ||
+                    kind === 'currency'
+                      ? ' nowrap-col'
+                      : '';
+                  return `<td class="col-td ${alignClass(kind)}${nowrap}">${escapeHtml(text)}</td>`;
                 })
                 .join('')}</tr>`
           )
           .join('');
 
-  const logoUrl =
-    typeof window !== 'undefined'
-      ? `${window.location.origin}/images/boss-print-logo.png`
-      : '/images/boss-print-logo.png';
-
   const bodyHtml = `
     <table class="report-table">
-      ${colgroup}
       <thead>
         <tr>
           <th colspan="${columns.length}" class="doc-header-cell">
             <div class="doc-header-wrap">
-              <img src="${escapeHtml(logoUrl)}" alt="BOSS TRADING Logo" class="brand-logo" />
-              <div class="brand-name">BOSS <span>TRADING</span></div>
-              <div class="brand-sub">Inventory &amp; Fleet Operations System</div>
+              <div class="logo-wrap">
+                <img src="${escapeHtml(logoSrc)}" alt="BOSS TRADING Logo" class="brand-logo" />
+              </div>
               <h1 class="report-title">${escapeHtml(title)}</h1>
               <div class="meta-row">
                 <span>${subtitle ? escapeHtml(subtitle) : `Total Records: ${rows.length}`}</span>
@@ -664,11 +659,7 @@ export function printReport(
     </table>
   `;
 
-  printHtmlDocument(
-    bodyHtml,
-    `${title} (Boss Trading)`,
-    orientation
-  );
+  printHtmlDocument(bodyHtml, `${title} (Boss Trading)`, orientation);
 }
 
 export function printDocument() {
