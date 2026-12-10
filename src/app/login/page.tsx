@@ -240,10 +240,35 @@ export default function LoginPage() {
               </span>
               <div className="h-[2px] flex-1 bg-gradient-to-l from-transparent via-orange-500 to-orange-400" />
             </div>
+          </div>
 
-            {/* PWA Install App Prompt (shown only when browser supports installation) */}
+          {/* Bottom of Left Section: Feature Highlights + PWA Install App Prompt */}
+          <div className="mt-8 space-y-5 lg:mt-auto">
+            <div className="grid grid-cols-2 gap-3 rounded-xl bg-black/35 p-3 backdrop-blur-sm sm:grid-cols-4 sm:gap-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
+              {FEATURES.map((feat, idx) => {
+                const Icon = feat.icon;
+                return (
+                  <div
+                    key={feat.line1}
+                    className={`flex flex-col items-center px-3 py-2 text-center ${
+                      idx < FEATURES.length - 1 ? 'sm:border-r sm:border-orange-500/40' : ''
+                    }`}
+                  >
+                    <Icon className="mb-1.5 h-6 w-6 text-white drop-shadow" strokeWidth={1.9} />
+                    <span className="text-xs font-medium leading-tight text-slate-100 drop-shadow">
+                      {feat.line1}
+                    </span>
+                    <span className="text-xs font-medium leading-tight text-slate-200/90 drop-shadow">
+                      {feat.line2}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* PWA Install App Prompt (positioned at bottom of left section, shown only when installable) */}
             {deferredPrompt && !installDismissed && !installSuccess && (
-              <div className="mt-6 max-w-md rounded-2xl border border-orange-400/35 bg-gradient-to-br from-[#181c26]/90 via-[#12161f]/92 to-[#0d1016]/95 p-4 text-white shadow-[0_20px_50px_rgba(0,0,0,0.65),0_0_30px_rgba(249,115,22,0.12)] backdrop-blur-xl">
+              <div className="max-w-md rounded-2xl border border-orange-400/35 bg-gradient-to-br from-[#181c26]/90 via-[#12161f]/92 to-[#0d1016]/95 p-4 text-white shadow-[0_20px_50px_rgba(0,0,0,0.65),0_0_30px_rgba(249,115,22,0.12)] backdrop-blur-xl">
                 <div className="flex items-start gap-3.5">
                   <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-orange-400/30 bg-black/45 p-1.5 shadow-inner">
                     <img
@@ -300,34 +325,11 @@ export default function LoginPage() {
             )}
 
             {installSuccess && (
-              <div className="mt-6 flex max-w-md items-center gap-2.5 rounded-xl border border-emerald-400/35 bg-emerald-950/75 px-4 py-3 text-xs font-medium text-emerald-200 backdrop-blur-md">
+              <div className="flex max-w-md items-center gap-2.5 rounded-xl border border-emerald-400/35 bg-emerald-950/75 px-4 py-3 text-xs font-medium text-emerald-200 backdrop-blur-md">
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
                 <span>BOSS Trading App has been installed on your device.</span>
               </div>
             )}
-          </div>
-
-          {/* Bottom 4 Feature Highlights (visible on desktop/tablet bottom-left, compact on mobile) */}
-          <div className="mt-8 grid grid-cols-2 gap-3 rounded-xl bg-black/35 p-3 backdrop-blur-sm sm:grid-cols-4 sm:gap-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none lg:mt-auto">
-            {FEATURES.map((feat, idx) => {
-              const Icon = feat.icon;
-              return (
-                <div
-                  key={feat.line1}
-                  className={`flex flex-col items-center px-3 py-2 text-center ${
-                    idx < FEATURES.length - 1 ? 'sm:border-r sm:border-orange-500/40' : ''
-                  }`}
-                >
-                  <Icon className="mb-1.5 h-6 w-6 text-white drop-shadow" strokeWidth={1.9} />
-                  <span className="text-xs font-medium leading-tight text-slate-100 drop-shadow">
-                    {feat.line1}
-                  </span>
-                  <span className="text-xs font-medium leading-tight text-slate-200/90 drop-shadow">
-                    {feat.line2}
-                  </span>
-                </div>
-              );
-            })}
           </div>
         </div>
 
@@ -427,7 +429,7 @@ export default function LoginPage() {
               </p>
             </div>
 
-            <div className="mt-4 flex items-center justify-center gap-2 text-center text-xs text-slate-400">
+            <div className="mt-4 flex items-center justify-center gap-1.5 text-[11px] leading-none text-slate-400 sm:whitespace-nowrap">
               <Lock className="h-3.5 w-3.5 shrink-0 text-slate-400" />
               <span>Authorized personnel only. All inventory &amp; fleet transactions are logged.</span>
             </div>
