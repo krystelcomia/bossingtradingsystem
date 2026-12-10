@@ -387,8 +387,16 @@ export function ReportsClient({ categories }: { categories: Category[] }) {
       </div>
 
       <div className="print-container overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-        <div className="border-b border-slate-200 bg-slate-50 px-4 py-3">
-          <h2 className="text-sm font-bold text-slate-900">{reportTitle}</h2>
+        <div className="flex items-center gap-3 border-b border-slate-200 bg-slate-50 px-4 py-3">
+          <div className="hidden h-10 w-14 shrink-0 items-center justify-center overflow-hidden rounded bg-[#111317] p-0.5 print:flex">
+            <img src="/images/boss-logo.jpg" alt="BossTradingSystem Logo" className="h-full w-full object-contain" />
+          </div>
+          <div>
+            <div className="hidden text-[10px] font-bold uppercase tracking-wider text-orange-600 print:block">
+              BossTradingSystem
+            </div>
+            <h2 className="text-sm font-bold text-slate-900">{reportTitle}</h2>
+          </div>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">

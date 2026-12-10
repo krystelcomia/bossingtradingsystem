@@ -19,37 +19,13 @@ import { createClient } from '@/lib/supabase/client';
 
 function BrandLogo() {
   return (
-    <svg
-      viewBox="0 0 120 100"
-      className="h-16 w-20 shrink-0 sm:h-20 sm:w-24"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-    >
-      {/* Orange gear arc */}
-      <path
-        d="M60 10 L65 16 A32 32 0 0 1 73 18 L79 13 L87 19 L84 26 A32 32 0 0 1 90 33 L97 32 L101 41 L95 46 A32 32 0 0 1 96 54 L103 58 L100 67 L92 66 A32 32 0 0 1 88 73 L92 79 L84 84 L79 78 A32 32 0 0 1 41 78 L36 84 L28 79 L32 73 A32 32 0 0 1 28 66 L20 67 L17 58 L24 54 A32 32 0 0 1 25 46 L19 41 L23 32 L30 33 A32 32 0 0 1 36 26 L33 19 L41 13 L47 18 A32 32 0 0 1 55 16 Z"
-        fill="#f97316"
-        opacity="0.92"
+    <div className="relative h-16 w-24 shrink-0 sm:h-20 sm:w-28">
+      <img
+        src="/images/boss-logo.jpg"
+        alt="BossTradingSystem Official Logo"
+        className="h-full w-full object-contain mix-blend-lighten drop-shadow-[0_4px_14px_rgba(249,115,22,0.35)]"
       />
-      <circle cx="60" cy="50" r="24" fill="#13161c" />
-      {/* Excavator silhouette */}
-      <path
-        d="M36 60 H62 V50 H52 L48 44 H38 V52 L36 60 Z"
-        fill="#ffffff"
-      />
-      <rect x="33" y="61" width="32" height="6" rx="3" fill="#ffffff" />
-      <path
-        d="M55 46 L68 30 L82 40 L78 46 L67 38 L59 48 Z"
-        fill="#ffffff"
-      />
-      <path d="M81 42 L88 50 L82 54 L76 47 Z" fill="#f97316" />
-      {/* Ground swoosh */}
-      <path
-        d="M14 78 Q56 64 98 76 Q60 72 14 84 Z"
-        fill="#f97316"
-      />
-    </svg>
+    </div>
   );
 }
 

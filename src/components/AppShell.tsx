@@ -19,7 +19,6 @@ import {
   LogOut,
   Menu,
   X,
-  HardHat,
   Building2,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
@@ -100,8 +99,12 @@ export function AppShell({
     <div className="flex h-full flex-col bg-[#1A1D21] text-slate-200">
       <div className="flex h-16 items-center justify-between border-b border-slate-700/70 px-4">
         <Link href="/dashboard" className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-md bg-orange-600 text-white shadow-sm">
-            <HardHat className="h-5 w-5" />
+          <div className="flex h-10 w-14 shrink-0 items-center justify-center overflow-hidden rounded-md bg-black/70 p-0.5 ring-1 ring-orange-500/30">
+            <img
+              src="/images/boss-logo.jpg"
+              alt="BossTradingSystem Logo"
+              className="h-full w-full object-contain"
+            />
           </div>
           <div className="leading-tight">
             <div className="text-sm font-bold tracking-wide text-white">

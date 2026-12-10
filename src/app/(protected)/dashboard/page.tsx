@@ -116,18 +116,27 @@ export default async function DashboardPage() {
       <div className="relative overflow-hidden rounded-xl border border-slate-800 bg-gradient-to-r from-[#14171c] via-[#1b1f26] to-[#232830] px-6 py-5 text-white shadow-md">
         <div className="absolute inset-y-0 left-0 w-1.5 bg-gradient-to-b from-orange-400 to-orange-600" />
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-widest text-orange-400">
-              <span>BossTradingSystem</span>
-              <span className="text-slate-500">&bull;</span>
-              <span className="text-slate-300">Live Operations</span>
+          <div className="flex items-center gap-4">
+            <div className="hidden h-14 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-black/75 p-1 ring-1 ring-orange-500/30 sm:flex">
+              <img
+                src="/images/boss-logo.jpg"
+                alt="BossTradingSystem Logo"
+                className="h-full w-full object-contain"
+              />
             </div>
-            <h1 className="mt-0.5 text-2xl font-bold tracking-tight text-white">
-              Operations <span className="text-orange-500">Dashboard</span>
-            </h1>
-            <p className="mt-0.5 text-xs text-slate-300 sm:text-sm">
-              Welcome back, <span className="font-semibold text-white">{profile.full_name}</span>. Real-time warehouse stock, purchasing, and fleet overview.
-            </p>
+            <div>
+              <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-widest text-orange-400">
+                <span>BossTradingSystem</span>
+                <span className="text-slate-500">&bull;</span>
+                <span className="text-slate-300">Live Operations</span>
+              </div>
+              <h1 className="mt-0.5 text-2xl font-bold tracking-tight text-white">
+                Operations <span className="text-orange-500">Dashboard</span>
+              </h1>
+              <p className="mt-0.5 text-xs text-slate-300 sm:text-sm">
+                Welcome back, <span className="font-semibold text-white">{profile.full_name}</span>. Real-time warehouse stock, purchasing, and fleet overview.
+              </p>
+            </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {profile.role_name !== 'viewer' && (
