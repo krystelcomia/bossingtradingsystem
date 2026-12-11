@@ -114,6 +114,31 @@ export function AppShell({
     window.addEventListener('boss:profile-updated', onProfileUpdated);
 
     const supabase = createClient();
+    let active = true;
+
+    const verifyActiveSession = async () => {
+      if (!active) return;
+      try {
+        const res = await fetch('/api/auth/session', { cache: 'no-store' });
+        if (!res.ok) {
+          await supabase.auth.signOut();
+          window.location.assign('/login?reason=session_conflict');
+        }
+      } catch {
+        // Ignore transient network errors during background poll
+      }
+    };
+
+    const onVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        void verifyActiveSession();
+      }
+    };
+
+    window.addEventListener('focus', onVisibilityOrFocus);
+    document.addEventListener('visibilitychange', onVisibilityOrFocus);
+    const intervalId = window.setInterval(verifyActiveSession, 8000);
+
     const channel = supabase
       .channel(`profile_sync_${profile.id}`)
       .on(
@@ -133,6 +158,8 @@ export function AppShell({
             router.refresh();
             return;
           }
+          // Check if profile update was triggered by a simultaneous session conflict
+          void verifyActiveSession();
           setLiveProfile((prev) => {
             if (prev.role_name !== next.role_name) {
               router.refresh();
@@ -144,6 +171,10 @@ export function AppShell({
       .subscribe();
 
     return () => {
+      active = false;
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', onVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', onVisibilityOrFocus);
       window.removeEventListener('boss:profile-updated', onProfileUpdated);
       supabase.removeChannel(channel);
     };
@@ -159,11 +190,11 @@ export function AppShell({
   const handleSignOut = async () => {
     setSigningOut(true);
     try {
+      await fetch('/api/auth/logout', { method: 'POST' });
       const supabase = createClient();
       await supabase.auth.signOut();
       setSignOutOpen(false);
-      router.push('/login');
-      router.refresh();
+      window.location.assign('/login');
     } finally {
       setSigningOut(false);
     }

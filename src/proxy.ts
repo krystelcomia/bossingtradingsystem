@@ -1,7 +1,23 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import {
+  BOSS_SESSION_COOKIE,
+  SESSION_CONFLICT_MESSAGE,
+  clearAuthCookies,
+  isMatchingActiveSession,
+} from '@/lib/session-security';
 
-const PUBLIC_PATHS = ['/login', '/unauthorized', '/api/health', '/manifest.webmanifest', '/manifest.json', '/sw.js'];
+const PUBLIC_PATHS = [
+  '/login',
+  '/unauthorized',
+  '/api/health',
+  '/api/auth/login',
+  '/api/auth/logout',
+  '/api/auth/session',
+  '/manifest.webmanifest',
+  '/manifest.json',
+  '/sw.js',
+];
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -51,20 +67,54 @@ export async function proxy(request: NextRequest) {
   });
 
   const {
-    data: { session },
-  } = await supabase.auth.getSession();
-  const user = session?.user ?? null;
+    data: { user },
+  } = await supabase.auth.getUser();
 
   const isPublic = PUBLIC_PATHS.some((p) => pathname.startsWith(p));
+  const cookieSessionId = request.cookies.get(BOSS_SESSION_COOKIE)?.value;
+  const sessionValid = Boolean(
+    user &&
+      isMatchingActiveSession(
+        user.app_metadata as Record<string, unknown> | undefined,
+        cookieSessionId
+      )
+  );
+
+  if (user && !sessionValid && !isPublic) {
+    if (pathname.startsWith('/api/')) {
+      const apiRes = NextResponse.json(
+        { code: 'SESSION_CONFLICT', error: SESSION_CONFLICT_MESSAGE },
+        { status: 401 }
+      );
+      clearAuthCookies(
+        apiRes,
+        request.cookies.getAll().map((c) => c.name)
+      );
+      return apiRes;
+    }
+
+    const url = request.nextUrl.clone();
+    url.pathname = '/login';
+    url.searchParams.set('reason', 'session_conflict');
+    const redirectRes = NextResponse.redirect(url);
+    clearAuthCookies(
+      redirectRes,
+      request.cookies.getAll().map((c) => c.name)
+    );
+    return redirectRes;
+  }
 
   if (!user && !isPublic) {
+    if (pathname.startsWith('/api/')) {
+      return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
+    }
     const url = request.nextUrl.clone();
     url.pathname = '/login';
     url.searchParams.set('next', pathname);
     return NextResponse.redirect(url);
   }
 
-  if (user && pathname === '/login') {
+  if (sessionValid && pathname === '/login') {
     const url = request.nextUrl.clone();
     url.pathname = '/dashboard';
     return NextResponse.redirect(url);

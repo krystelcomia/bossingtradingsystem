@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   HardHat,
   Lock,
@@ -15,8 +15,8 @@ import {
   BarChart3,
   Loader2,
 } from 'lucide-react';
-import { createClient } from '@/lib/supabase/client';
 import { InstallAppPrompt } from '@/components/InstallAppPrompt';
+import { SESSION_CONFLICT_MESSAGE } from '@/lib/session-security';
 
 function BrandLogo() {
   return (
@@ -44,6 +44,14 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const reason = params.get('reason');
+    if (reason === 'session_conflict' || reason === 'session_expired') {
+      setError(SESSION_CONFLICT_MESSAGE);
+    }
+  }, []);
+
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
   const isConfigured =
     Boolean(supabaseUrl) && !supabaseUrl.includes('placeholder.supabase.co');
@@ -68,48 +76,25 @@ export default function LoginPage() {
 
     setLoading(true);
     try {
-      const supabase = createClient();
-      const { data, error: signInError } = await supabase.auth.signInWithPassword({
-        email: trimmedEmail,
-        password,
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: trimmedEmail, password }),
       });
 
-      if (signInError) {
-        setError(signInError.message);
+      const json = (await res.json()) as {
+        ok?: boolean;
+        redirectTo?: string;
+        error?: string;
+      };
+
+      if (!res.ok || !json.ok) {
+        setError(json.error || 'Unable to sign in. Please check your credentials and try again.');
         setLoading(false);
         return;
       }
 
-      if (!data.user) {
-        setError('Unable to sign in. Please check your credentials and try again.');
-        setLoading(false);
-        return;
-      }
-
-      const { data: profile, error: profileError } = await supabase
-        .from('user_profiles')
-        .select('role_name, is_active')
-        .eq('id', data.user.id)
-        .single();
-
-      if (profileError || !profile || !profile.is_active) {
-        await supabase.auth.signOut();
-        setError(
-          profileError
-            ? 'Unable to verify your account profile. Contact an Administrator.'
-            : 'Your account has been suspended or deactivated. Contact an Administrator.'
-        );
-        setLoading(false);
-        return;
-      }
-
-      const dest =
-        profile.role_name === 'admin'
-          ? '/dashboard'
-          : profile.role_name === 'staff'
-          ? '/staff/dashboard'
-          : '/viewer/dashboard';
-      window.location.assign(dest);
+      window.location.assign(json.redirectTo || '/dashboard');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to sign in.');
       setLoading(false);

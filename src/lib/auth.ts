@@ -1,6 +1,8 @@
 import { cache } from 'react';
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { BOSS_SESSION_COOKIE, isMatchingActiveSession } from '@/lib/session-security';
 import type { UserProfile, UserRole } from '@/lib/types';
 
 export const getCurrentUserProfile = cache(async (): Promise<UserProfile | null> => {
@@ -10,6 +12,12 @@ export const getCurrentUserProfile = cache(async (): Promise<UserProfile | null>
   } = await supabase.auth.getUser();
 
   if (!user) return null;
+
+  const cookieStore = await cookies();
+  const cookieSessionId = cookieStore.get(BOSS_SESSION_COOKIE)?.value;
+  if (!isMatchingActiveSession(user.app_metadata as Record<string, unknown> | undefined, cookieSessionId)) {
+    return null;
+  }
 
   const { data: profile } = await supabase
     .from('user_profiles')
