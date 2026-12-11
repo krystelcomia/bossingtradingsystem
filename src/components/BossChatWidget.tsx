@@ -411,15 +411,15 @@ export function BossChatWidget({ profile }: { profile: UserProfile }) {
                 ? undefined
                 : { animation: 'bossMascotFloat 3.2s ease-in-out infinite' }
             }
-            className="h-20 w-20 object-contain drop-shadow-[0_10px_18px_rgba(0,0,0,0.42)] transition-transform duration-200 group-hover:scale-105 sm:h-24 sm:w-24"
+            className="h-16 w-16 object-contain drop-shadow-[0_10px_18px_rgba(0,0,0,0.42)] transition-transform duration-200 group-hover:scale-105 sm:h-24 sm:w-24"
           />
         </button>
       )}
 
       {/* Expanded Chat Panel (matching Login Page Glassmorphic Industrial UI) */}
       {open && (
-        <div className="no-print fixed bottom-5 right-5 z-50">
-        <div className="flex h-[580px] max-h-[calc(100vh-36px)] w-[420px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-2xl border border-orange-400/35 bg-gradient-to-b from-[#331e10]/95 via-[#161517]/98 to-[#0e1014] text-white shadow-[0_24px_60px_rgba(0,0,0,0.75),0_0_45px_rgba(249,115,22,0.18)] backdrop-blur-xl">
+        <div className="no-print fixed bottom-3 left-3 right-3 z-50 sm:bottom-5 sm:left-auto sm:right-5">
+        <div className="flex h-[580px] max-h-[calc(100dvh-24px)] w-full flex-col overflow-hidden rounded-2xl border border-orange-400/35 bg-gradient-to-b from-[#331e10]/95 via-[#161517]/98 to-[#0e1014] text-white shadow-[0_24px_60px_rgba(0,0,0,0.75),0_0_45px_rgba(249,115,22,0.18)] backdrop-blur-xl sm:max-h-[calc(100vh-36px)] sm:w-[420px]">
           {/* Header */}
           <div className="flex items-center justify-between border-b border-white/10 bg-black/30 px-4 py-3">
             <div className="flex items-center gap-2.5">

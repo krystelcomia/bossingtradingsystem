@@ -154,17 +154,17 @@ export default function LoginPage() {
       </svg>
 
       {/* Main Content Grid */}
-      <div className="relative z-10 mx-auto flex min-h-screen max-w-[1400px] flex-col justify-between px-5 py-8 sm:px-10 lg:flex-row lg:items-center lg:gap-12 lg:px-14">
+      <div className="relative z-10 mx-auto flex min-h-screen max-w-[1400px] flex-col justify-between px-4 py-6 sm:px-10 sm:py-8 lg:flex-row lg:items-center lg:gap-12 lg:px-14">
         {/* LEFT SECTION: Branding + Tagline + Bottom Features */}
         <div className="flex flex-col justify-between lg:min-h-[82vh] lg:w-[56%] lg:py-4">
           <div className="pt-2 sm:pt-4">
             <div className="flex items-center gap-3 sm:gap-4">
               <BrandLogo />
-              <div>
-                <h1 className="text-3xl font-extrabold italic tracking-tight text-white drop-shadow-md sm:text-5xl">
+              <div className="min-w-0">
+                <h1 className="text-2xl font-extrabold italic tracking-tight text-white drop-shadow-md sm:text-5xl">
                   BossTrading<span className="text-[#f97316]">System</span>
                 </h1>
-                <p className="mt-1 text-[11px] font-semibold uppercase italic tracking-[0.14em] text-slate-200/95 sm:text-sm">
+                <p className="mt-1 text-[10px] font-semibold uppercase italic tracking-[0.12em] text-slate-200/95 sm:text-sm sm:tracking-[0.14em]">
                   Business Inventory &amp; Heavy Equipment Management
                 </p>
               </div>
@@ -218,7 +218,7 @@ export default function LoginPage() {
               </div>
             )}
 
-            <div className="rounded-2xl border border-orange-400/35 bg-gradient-to-b from-[#3d2310]/70 via-[#1b1815]/80 to-[#111317]/90 p-7 shadow-[0_24px_60px_rgba(0,0,0,0.75),0_0_45px_rgba(249,115,22,0.14)] backdrop-blur-xl sm:p-9">
+            <div className="rounded-2xl border border-orange-400/35 bg-gradient-to-b from-[#3d2310]/70 via-[#1b1815]/80 to-[#111317]/90 p-5 shadow-[0_24px_60px_rgba(0,0,0,0.75),0_0_45px_rgba(249,115,22,0.14)] backdrop-blur-xl sm:p-9">
               {/* Top Orange Circular Hard-Hat Icon */}
               <div className="flex flex-col items-center text-center">
                 <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-b from-[#ff8a1e] to-[#ea580c] text-white shadow-[0_8px_24px_rgba(249,115,22,0.45)] ring-4 ring-orange-500/20">
@@ -300,7 +300,7 @@ export default function LoginPage() {
               </p>
             </div>
 
-            <div className="mt-4 flex items-center justify-center gap-1.5 text-[11px] leading-none text-slate-400 sm:whitespace-nowrap">
+            <div className="mt-4 flex items-center justify-center gap-1.5 text-center text-[11px] leading-snug text-slate-400 sm:whitespace-nowrap">
               <Lock className="h-3.5 w-3.5 shrink-0 text-slate-400" />
               <span>Authorized personnel only. All inventory &amp; fleet transactions are logged.</span>
             </div>

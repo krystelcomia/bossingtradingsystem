@@ -19,13 +19,13 @@ export const FORM_INPUT_CLS =
   'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-xs transition placeholder:text-slate-400 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 disabled:bg-slate-100 disabled:text-slate-500';
 
 export const FORM_FOOTER_CLS =
-  'flex items-center justify-end gap-2.5 border-t border-slate-200 bg-slate-50/80 px-6 py-4';
+  'flex flex-col-reverse gap-2 border-t border-slate-200 bg-slate-50/80 px-4 py-3 sm:flex-row sm:items-center sm:justify-end sm:gap-2.5 sm:px-6 sm:py-4';
 
 export const FORM_CANCEL_BTN_CLS =
-  'rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100';
+  'inline-flex w-full items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 sm:w-auto sm:py-2';
 
 export const FORM_SUBMIT_BTN_CLS =
-  'inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-orange-600 to-orange-500 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:from-orange-500 hover:to-amber-500 disabled:opacity-50';
+  'inline-flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-orange-600 to-orange-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:from-orange-500 hover:to-amber-500 disabled:opacity-50 sm:w-auto sm:py-2';
 
 export function FormModal({
   open,
@@ -53,15 +53,15 @@ export function FormModal({
   if (!open) return null;
 
   return (
-    <div className="no-print fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-[2px]">
+    <div className="no-print fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-2.5 backdrop-blur-[2px] sm:p-4">
       <div
-        className={`flex max-h-[92vh] w-full ${WIDTH_MAP[maxWidth]} flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-2xl`}
+        className={`flex max-h-[94dvh] w-full ${WIDTH_MAP[maxWidth]} flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-2xl sm:max-h-[92vh]`}
       >
         {/* Industrial Charcoal & Orange/Gold Modal Header */}
-        <div className="relative flex items-center justify-between gap-4 border-b border-slate-800 bg-gradient-to-r from-[#14171c] via-[#1b1f26] to-[#232830] px-6 py-4 text-white">
+        <div className="relative flex items-start justify-between gap-3 border-b border-slate-800 bg-gradient-to-r from-[#14171c] via-[#1b1f26] to-[#232830] px-4 py-3 text-white sm:items-center sm:gap-4 sm:px-6 sm:py-4">
           <div className="absolute inset-y-0 left-0 w-1.5 bg-gradient-to-b from-amber-400 via-orange-500 to-orange-600" />
-          <div className="flex min-w-0 items-center gap-3.5 pl-1">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-amber-400/35 bg-gradient-to-br from-orange-500/25 via-amber-500/15 to-orange-600/25 text-orange-400 shadow-[0_0_20px_rgba(249,115,22,0.2)]">
+          <div className="flex min-w-0 items-center gap-3 pl-1 sm:gap-3.5">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-400/35 bg-gradient-to-br from-orange-500/25 via-amber-500/15 to-orange-600/25 text-orange-400 shadow-[0_0_20px_rgba(249,115,22,0.2)] sm:h-12 sm:w-12">
               {icon}
             </div>
             <div className="min-w-0">
@@ -70,12 +70,12 @@ export function FormModal({
                   {eyebrow}
                 </div>
               )}
-              <h2 className="truncate bg-gradient-to-r from-white via-[#fdba74] to-[#f97316] bg-clip-text text-lg font-bold tracking-tight text-transparent sm:text-xl">
+              <h2 className="break-words bg-gradient-to-r from-white via-[#fdba74] to-[#f97316] bg-clip-text text-base font-bold tracking-tight text-transparent sm:text-xl">
                 {titleLead}
                 {titleAccent ? ` ${titleAccent}` : ''}
               </h2>
               {subtitle && (
-                <p className="mt-0.5 truncate text-xs text-slate-300">
+                <p className="mt-0.5 break-words text-xs leading-snug text-slate-300">
                   {subtitle}
                 </p>
               )}

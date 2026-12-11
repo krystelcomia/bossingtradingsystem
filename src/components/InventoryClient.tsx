@@ -579,7 +579,7 @@ export function InventoryClient({
                       <td className="px-4 py-3">
                         <div className="font-semibold text-slate-900">{item.name}</div>
                         {item.description && (
-                          <div className="max-w-xs truncate text-xs text-slate-500">{item.description}</div>
+                          <div className="max-w-xs break-words text-xs text-slate-500">{item.description}</div>
                         )}
                       </td>
                       <td className="px-4 py-3 text-slate-600">{item.category?.name ?? '—'}</td>

@@ -905,7 +905,7 @@ export function AdminUsersClient({
                     </div>
                   )}
 
-                  <div className="max-h-60 overflow-y-auto rounded-xl border border-slate-200">
+                  <div className="max-h-60 overflow-auto rounded-xl border border-slate-200">
                     <table className="w-full text-left text-xs">
                       <thead className="sticky top-0 bg-slate-100 text-slate-600">
                         <tr>
@@ -1008,7 +1008,7 @@ export function AdminUsersClient({
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-3">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <div className="rounded-xl border border-slate-200 bg-white p-3 text-center">
                       <div className="text-[11px] font-semibold uppercase text-slate-500">
                         Total Records
@@ -1050,7 +1050,7 @@ export function AdminUsersClient({
                     </div>
                   )}
 
-                  <div className="max-h-56 overflow-y-auto rounded-xl border border-slate-200">
+                  <div className="max-h-56 overflow-auto rounded-xl border border-slate-200">
                     <table className="w-full text-left text-xs">
                       <thead className="sticky top-0 bg-slate-100 text-slate-600">
                         <tr>

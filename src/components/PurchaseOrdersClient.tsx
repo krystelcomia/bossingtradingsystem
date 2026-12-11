@@ -652,7 +652,7 @@ export function PurchaseOrdersClient({
                         ))}
                       </select>
                     </div>
-                    <div className="col-span-4 sm:col-span-2">
+                    <div className="col-span-6 sm:col-span-2">
                       <input
                         type="number"
                         min={0.01}
@@ -663,7 +663,7 @@ export function PurchaseOrdersClient({
                         className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-right text-xs text-slate-900 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
                       />
                     </div>
-                    <div className="col-span-4 sm:col-span-2">
+                    <div className="col-span-6 sm:col-span-2">
                       <input
                         type="number"
                         min={0}
@@ -674,17 +674,17 @@ export function PurchaseOrdersClient({
                         className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-right text-xs text-slate-900 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
                       />
                     </div>
-                    <div className="col-span-3 text-right text-xs font-bold text-slate-800 sm:col-span-2">
+                    <div className="col-span-10 text-right text-xs font-bold text-slate-800 sm:col-span-2">
                       {formatCurrency(line.quantity_ordered * line.unit_cost)}
                     </div>
-                    <div className="col-span-1 text-right">
+                    <div className="col-span-2 text-right sm:col-span-1">
                       {lines.length > 1 && (
                         <button
                           type="button"
                           onClick={() => setLines(lines.filter((_, i) => i !== idx))}
-                          className="rounded p-1 text-red-500 transition hover:bg-red-50 hover:text-red-700"
+                          className="rounded p-1.5 text-red-500 transition hover:bg-red-50 hover:text-red-700"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash2 className="h-4 w-4" />
                         </button>
                       )}
                     </div>

@@ -349,7 +349,7 @@ export function ReportsClient({ categories }: { categories: Category[] }) {
         }
       />
 
-      <div className="no-print grid grid-cols-1 gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-5">
+      <div className="no-print grid grid-cols-1 gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5">
         <div className="sm:col-span-2">
           <label className="mb-1 block text-xs font-semibold text-slate-600">Report Type</label>
           <select

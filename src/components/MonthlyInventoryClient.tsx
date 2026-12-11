@@ -932,8 +932,8 @@ export function MonthlyInventoryClient({
         maxWidth="2xl"
       >
         {detailRow && (
-          <div className="space-y-4 p-6">
-            <div className="grid grid-cols-4 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-center text-xs">
+          <div className="space-y-4 p-4 sm:p-6">
+            <div className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-center text-xs sm:grid-cols-4">
               <div><span className="block text-slate-500">Beginning</span><strong className="text-sm text-slate-900">{formatNumber(detailRow.beginning_qty)}</strong></div>
               <div><span className="block text-emerald-700">Parts In</span><strong className="text-sm text-emerald-700">+{formatNumber(detailRow.parts_in_qty)}</strong></div>
               <div><span className="block text-red-700">Parts Out</span><strong className="text-sm text-red-700">-{formatNumber(detailRow.parts_out_qty)}</strong></div>
