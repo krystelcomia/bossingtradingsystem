@@ -1027,3 +1027,287 @@ export async function exportMonthlyInventoryByCategoryExcel(
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
 }
+
+export interface MonthlyModuleSheet {
+  sheetName: string;
+  title: string;
+  subtitle?: string;
+  columns: ExportColumn[];
+  rows: Record<string, unknown>[];
+  sumKeys?: string[];
+}
+
+function colToLetter(colNum: number): string {
+  let n = colNum;
+  let result = '';
+  while (n > 0) {
+    const rem = (n - 1) % 26;
+    result = String.fromCharCode(65 + rem) + result;
+    n = Math.floor((n - 1) / 26);
+  }
+  return result || 'A';
+}
+
+export async function exportMonthlyModulesExcel(
+  filename: string,
+  periodLabel: string,
+  sheets: MonthlyModuleSheet[]
+) {
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = 'BOSS TRADING Inventory & Fleet Operations';
+  workbook.created = new Date();
+
+  const generatedAt = new Date().toLocaleString();
+  const usedSheetNames = new Set<string>();
+
+  for (const sheet of sheets) {
+    const sheetName = makeUniqueSheetName(sheet.sheetName, usedSheetNames);
+    const colCount = Math.max(1, sheet.columns.length);
+    const lastColLetter = colToLetter(colCount);
+    const colKinds = sheet.columns.map((c) => detectColumnKind(c.header));
+
+    const worksheet = workbook.addWorksheet(sheetName, {
+      views: [{ state: 'frozen', ySplit: 4 }],
+      pageSetup: {
+        orientation: 'landscape',
+        fitToPage: true,
+        fitToWidth: 1,
+        fitToHeight: 0,
+      },
+    });
+
+    const colWidths = sheet.columns.map((col, idx) => {
+      const kind = colKinds[idx];
+      let maxLen = col.header.length + 5;
+      for (const row of sheet.rows) {
+        const raw = row[col.key];
+        const str = raw === null || raw === undefined ? '' : String(raw);
+        const longestLine = str
+          .split(/\r?\n/)
+          .reduce((m, line) => Math.max(m, line.length), 0);
+        if (longestLine + 3 > maxLen) {
+          maxLen = longestLine + 3;
+        }
+      }
+      const minW = kind === 'code' || kind === 'date' ? 14 : 12;
+      const maxW = kind === 'text' ? 46 : 28;
+      return Math.min(Math.max(maxLen, minW), maxW);
+    });
+
+    worksheet.columns = colWidths.map((w) => ({ width: w }));
+
+    // Row 1: Company Banner
+    worksheet.mergeCells(`A1:${lastColLetter}1`);
+    worksheet.getRow(1).height = 24;
+    const c1 = worksheet.getCell('A1');
+    c1.value = 'BOSS TRADING — INVENTORY & FLEET OPERATIONS';
+    c1.font = { name: 'Aptos', size: 11, bold: true, color: { argb: 'FFFB923C' } };
+    c1.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF14171C' } };
+    c1.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+
+    // Row 2: Module Report Title
+    worksheet.mergeCells(`A2:${lastColLetter}2`);
+    worksheet.getRow(2).height = 28;
+    const c2 = worksheet.getCell('A2');
+    c2.value = sheet.title.toUpperCase();
+    c2.font = { name: 'Aptos', size: 14, bold: true, color: { argb: 'FFFFFFFF' } };
+    c2.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF14171C' } };
+    c2.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+
+    // Row 3: Period & Record Count
+    worksheet.mergeCells(`A3:${lastColLetter}3`);
+    worksheet.getRow(3).height = 22;
+    const c3 = worksheet.getCell('A3');
+    const subParts = [
+      `Reporting Period: ${periodLabel}`,
+      sheet.subtitle ? sheet.subtitle : null,
+      `Records: ${sheet.rows.length}`,
+      `Generated: ${generatedAt}`,
+    ].filter(Boolean);
+    c3.value = subParts.join('   |   ');
+    c3.font = { name: 'Aptos', size: 9.5, italic: true, color: { argb: 'FFCBD5E1' } };
+    c3.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E232A' } };
+    c3.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+    for (let col = 1; col <= colCount; col++) {
+      worksheet.getCell(3, col).border = {
+        bottom: { style: 'medium', color: { argb: 'FFF97316' } },
+      };
+    }
+
+    // Row 4: Table Column Headers
+    const headerRow = worksheet.getRow(4);
+    headerRow.height = 28;
+    sheet.columns.forEach((col, idx) => {
+      const kind = colKinds[idx];
+      const cell = headerRow.getCell(idx + 1);
+      cell.value = col.header;
+      cell.font = { name: 'Aptos', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1A1D21' } };
+      cell.alignment = {
+        vertical: 'middle',
+        horizontal:
+          kind === 'currency' || kind === 'number'
+            ? 'right'
+            : kind === 'date' || kind === 'code'
+            ? 'center'
+            : 'left',
+        wrapText: true,
+      };
+      cell.border = {
+        top: { style: 'thin', color: { argb: 'FF1A1D21' } },
+        left: { style: 'thin', color: { argb: 'FF2D333B' } },
+        right: { style: 'thin', color: { argb: 'FF2D333B' } },
+        bottom: { style: 'medium', color: { argb: 'FFF97316' } },
+      };
+    });
+
+    if (sheet.rows.length === 0) {
+      const emptyRow = worksheet.getRow(5);
+      emptyRow.height = 28;
+      worksheet.mergeCells(`A5:${lastColLetter}5`);
+      const emptyCell = emptyRow.getCell(1);
+      emptyCell.value = `No records found for "${sheet.sheetName}" in ${periodLabel}.`;
+      emptyCell.font = { name: 'Aptos', size: 10.5, italic: true, color: { argb: 'FF64748B' } };
+      emptyCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+      emptyCell.alignment = { vertical: 'middle', horizontal: 'center' };
+      for (let col = 1; col <= colCount; col++) {
+        emptyRow.getCell(col).border = {
+          top: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+          left: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+          bottom: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+          right: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+        };
+      }
+      continue;
+    }
+
+    const sumMap = new Map<number, number>();
+    const sumKeySet = new Set(sheet.sumKeys ?? []);
+
+    sheet.rows.forEach((rawRow, rowIdx) => {
+      const rowNum = 5 + rowIdx;
+      const row = worksheet.getRow(rowNum);
+      const isAlt = rowIdx % 2 === 1;
+      let maxLines = 1;
+
+      sheet.columns.forEach((col, colIdx) => {
+        const kind = colKinds[colIdx];
+        const cell = row.getCell(colIdx + 1);
+        const rawVal = rawRow[col.key];
+
+        if (kind === 'currency' || kind === 'number') {
+          const num = parseNumericValue(rawVal);
+          cell.value = num !== null ? num : (rawVal ?? '') as ExcelJS.CellValue;
+          if (num !== null && sumKeySet.has(col.key)) {
+            sumMap.set(colIdx, (sumMap.get(colIdx) ?? 0) + num);
+          }
+        } else {
+          cell.value = (rawVal ?? '') as ExcelJS.CellValue;
+        }
+
+        const colWidth = colWidths[colIdx] || 16;
+        const cellStr = cell.value === null || cell.value === undefined ? '' : String(cell.value);
+        const wrappedCount = cellStr
+          .split(/\r?\n/)
+          .reduce((acc, line) => acc + Math.max(1, Math.ceil(line.length / Math.max(1, colWidth - 3))), 0);
+        if (wrappedCount > maxLines) maxLines = wrappedCount;
+
+        cell.font = {
+          name: 'Aptos',
+          size: 10.5,
+          bold: colIdx === 0,
+          color: { argb: 'FF0F172A' },
+        };
+        cell.fill = {
+          type: 'pattern',
+          pattern: 'solid',
+          fgColor: { argb: isAlt ? 'FFF8FAFC' : 'FFFFFFFF' },
+        };
+        cell.alignment = {
+          vertical: 'middle',
+          horizontal:
+            kind === 'currency' || kind === 'number'
+              ? 'right'
+              : kind === 'date' || kind === 'code'
+              ? 'center'
+              : 'left',
+          wrapText: true,
+        };
+        cell.border = {
+          top: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+          left: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+          bottom: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+          right: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+        };
+
+        if (kind === 'currency' && typeof cell.value === 'number') {
+          cell.numFmt = '₱#,##0.00';
+        } else if (kind === 'number' && typeof cell.value === 'number') {
+          cell.numFmt = '#,##0.##';
+        }
+      });
+
+      row.height = Math.max(22, Math.min(maxLines, 6) * 15 + 6);
+    });
+
+    const lastDataRow = 4 + sheet.rows.length;
+    worksheet.autoFilter = {
+      from: { row: 4, column: 1 },
+      to: { row: lastDataRow, column: colCount },
+    };
+
+    if (sumKeySet.size > 0) {
+      const totalRowNum = lastDataRow + 1;
+      const totalRow = worksheet.getRow(totalRowNum);
+      totalRow.height = 26;
+
+      sheet.columns.forEach((col, colIdx) => {
+        const cell = totalRow.getCell(colIdx + 1);
+        const kind = colKinds[colIdx];
+        if (colIdx === 0) {
+          cell.value = `TOTAL (${sheet.rows.length})`;
+        } else if (sumKeySet.has(col.key)) {
+          const letter = colToLetter(colIdx + 1);
+          cell.value = {
+            formula: `SUM(${letter}5:${letter}${lastDataRow})`,
+            result: sumMap.get(colIdx) ?? 0,
+          };
+          cell.numFmt = kind === 'currency' ? '₱#,##0.00' : '#,##0.##';
+        } else {
+          cell.value = '';
+        }
+
+        cell.font = {
+          name: 'Aptos',
+          size: 11,
+          bold: true,
+          color: { argb: sumKeySet.has(col.key) ? 'FFC2410C' : 'FF0F172A' },
+        };
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF7ED' } };
+        cell.alignment = {
+          vertical: 'middle',
+          horizontal: colIdx === 0 ? 'left' : sumKeySet.has(col.key) ? 'right' : 'left',
+        };
+        cell.border = {
+          top: { style: 'thin', color: { argb: 'FFF97316' } },
+          left: { style: 'thin', color: { argb: 'FFFED7AA' } },
+          right: { style: 'thin', color: { argb: 'FFFED7AA' } },
+          bottom: { style: 'double', color: { argb: 'FFF97316' } },
+        };
+      });
+    }
+  }
+
+  const buffer = await workbook.xlsx.writeBuffer();
+  const blob = new Blob([buffer], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${formatBossFilename(filename)}.xlsx`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}

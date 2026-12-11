@@ -4,15 +4,24 @@ import { useState, useMemo } from 'react';
 import { CalendarRange, RefreshCw, FileSpreadsheet, FileText, Printer, Search, Plus, Eye, X, ArrowDownToLine, ArrowUpFromLine, Boxes } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { fetchAllRows } from '@/lib/supabase/queries';
-import type { Category, InventoryItem, InventoryTransaction, MonthlySnapshot, UserRole } from '@/lib/types';
+import type {
+  Category,
+  InventoryItem,
+  InventoryTransaction,
+  MonthlySnapshot,
+  PartsInRecord,
+  PartsOutRecord,
+  PurchaseOrder,
+  UserRole,
+  Vehicle,
+} from '@/lib/types';
 import { formatDate, formatNumber } from '@/lib/utils';
 import {
-  exportMonthlyInventoryByCategoryExcel,
+  exportMonthlyModulesExcel,
   exportToExcel,
   exportToPdf,
   printReport,
-  type MonthlyCategoryReportRow,
-  type MonthlyCategorySheetGroup,
+  type MonthlyModuleSheet,
 } from '@/lib/export';
 import { PageHeader } from './PageHeader';
 import {
@@ -186,8 +195,18 @@ export function MonthlyInventoryClient({
         if (rpcError) throw rpcError;
       }
 
-      // Fetch ALL snapshots for the selected month/year and ALL active categories
-      const [allSnapshots, { data: dbCategories, error: catError }] = await Promise.all([
+      const startStr = `${year}-${String(month).padStart(2, '0')}-01`;
+      const lastDay = new Date(year, month, 0).getDate();
+      const endStr = `${year}-${String(month).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+
+      const [
+        allSnapshots,
+        allInventoryItems,
+        allPurchaseOrders,
+        allPartsIn,
+        allPartsOut,
+        allVehicles,
+      ] = await Promise.all([
         fetchAllRows<MonthlySnapshot>((from, to) =>
           supabase
             .from('monthly_inventory_snapshots')
@@ -197,79 +216,286 @@ export function MonthlyInventoryClient({
             .order('id', { ascending: true })
             .range(from, to)
         ),
-        supabase.from('categories').select('*').eq('is_archived', false).order('name'),
+        fetchAllRows<InventoryItem>((from, to) =>
+          supabase
+            .from('inventory_items')
+            .select('*, category:categories(id, code, name), preferred_supplier:suppliers(id, code, name)')
+            .eq('is_archived', false)
+            .order('item_code', { ascending: true })
+            .range(from, to)
+        ),
+        fetchAllRows<PurchaseOrder>((from, to) =>
+          supabase
+            .from('purchase_orders')
+            .select('*, supplier:suppliers(name), items:po_items(quantity_ordered, item:inventory_items(item_code, name, unit))')
+            .gte('order_date', startStr)
+            .lte('order_date', endStr)
+            .order('order_date', { ascending: false })
+            .range(from, to)
+        ),
+        fetchAllRows<PartsInRecord>((from, to) =>
+          supabase
+            .from('parts_in')
+            .select('*, purchase_order:purchase_orders(po_number), items:parts_in_items(quantity, item:inventory_items(item_code, name, unit))')
+            .gte('received_date', startStr)
+            .lte('received_date', endStr)
+            .order('received_date', { ascending: false })
+            .range(from, to)
+        ),
+        fetchAllRows<PartsOutRecord>((from, to) =>
+          supabase
+            .from('parts_out')
+            .select('*, vehicle:vehicles(asset_code, name, plate_number), equipment:equipment(asset_code, name), items:parts_out_items(quantity, item:inventory_items(item_code, name, unit))')
+            .gte('issued_date', startStr)
+            .lte('issued_date', endStr)
+            .order('issued_date', { ascending: false })
+            .range(from, to)
+        ),
+        fetchAllRows<Vehicle>((from, to) =>
+          supabase
+            .from('vehicles')
+            .select('*')
+            .eq('is_archived', false)
+            .order('asset_code', { ascending: true })
+            .range(from, to)
+        ),
       ]);
-
-      if (catError) throw catError;
 
       setSnapshots(allSnapshots);
 
-      const categoryList = (dbCategories ?? []) as Category[];
-      const seenItemIds = new Set<string>();
-      const byCategoryId = new Map<string, MonthlyCategoryReportRow[]>();
-      const extraBuckets = new Map<string, MonthlyCategoryReportRow[]>();
-
-      for (const cat of categoryList) {
-        byCategoryId.set(cat.id, []);
-      }
-
+      const snapshotByItemId = new Map<string, MonthlySnapshot>();
       for (const snap of allSnapshots) {
-        if (!snap.item_id || seenItemIds.has(snap.item_id)) continue;
-        seenItemIds.add(snap.item_id);
-
-        const itemInfo = snap.item as
-          | (InventoryItem & { category_id?: string | null; category?: { name?: string } | null })
-          | undefined;
-        const catId = itemInfo?.category_id ?? null;
-        const catName = itemInfo?.category?.name?.trim() || 'Uncategorized';
-
-        const row: MonthlyCategoryReportRow = {
-          itemCode: itemInfo?.item_code ?? '',
-          itemName: itemInfo?.name ?? '',
-          category: catName,
-          unit: itemInfo?.unit ?? '',
-          beginningQty: Number(snap.beginning_qty) || 0,
-          partsInQty: Number(snap.parts_in_qty) || 0,
-          partsOutQty: Number(snap.parts_out_qty) || 0,
-          endingQty: Number(snap.ending_qty) || 0,
-        };
-
-        if (catId && byCategoryId.has(catId)) {
-          byCategoryId.get(catId)!.push(row);
-        } else {
-          const existing = extraBuckets.get(catName) ?? [];
-          existing.push(row);
-          extraBuckets.set(catName, existing);
+        if (snap.item_id && !snapshotByItemId.has(snap.item_id)) {
+          snapshotByItemId.set(snap.item_id, snap);
         }
       }
 
-      const sortByCode = (a: MonthlyCategoryReportRow, b: MonthlyCategoryReportRow) =>
-        a.itemCode.localeCompare(b.itemCode, undefined, { numeric: true, sensitivity: 'base' });
+      const getStockStatus = (qty: number, min: number) =>
+        qty <= 0 ? 'Out of Stock' : qty <= min ? 'Low Stock' : 'In Stock';
 
-      const groups: MonthlyCategorySheetGroup[] = categoryList.map((cat) => ({
-        categoryName: cat.name,
-        rows: (byCategoryId.get(cat.id) ?? []).sort(sortByCode),
+      const inventoryRows = allInventoryItems.map((item) => {
+        const snap = snapshotByItemId.get(item.id);
+        return {
+          item_code: item.item_code,
+          name: item.name,
+          category: item.category?.name ?? 'Uncategorized',
+          unit: item.unit,
+          beginning_qty: snap ? Number(snap.beginning_qty) : Number(item.quantity_on_hand),
+          parts_in_qty: snap ? Number(snap.parts_in_qty) : 0,
+          parts_out_qty: snap ? Number(snap.parts_out_qty) : 0,
+          ending_qty: snap ? Number(snap.ending_qty) : Number(item.quantity_on_hand),
+          quantity_on_hand: Number(item.quantity_on_hand),
+          min_stock_level: Number(item.min_stock_level),
+          unit_cost: Number(item.unit_cost),
+          status: getStockStatus(Number(item.quantity_on_hand), Number(item.min_stock_level)),
+        };
+      });
+
+      const poRows = allPurchaseOrders.map((po) => {
+        const itemsSummary = (po.items ?? [])
+          .map((li) => `${li.item?.item_code ?? ''} ${li.item?.name ?? ''} (${li.quantity_ordered} ${li.item?.unit ?? ''})`.trim())
+          .filter(Boolean)
+          .join('; ');
+        return {
+          po_number: po.po_number,
+          order_date: po.order_date,
+          expected_delivery_date: po.expected_delivery_date ?? '',
+          supplier: po.supplier?.name ?? '',
+          items_summary: itemsSummary || '—',
+          total_amount: Number(po.total_amount) || 0,
+          status: po.status,
+          notes: po.notes ?? '',
+        };
+      });
+
+      const partsInRows = allPartsIn.map((rec) => {
+        const lineItems = rec.items ?? [];
+        const totalQty = lineItems.reduce((sum, li) => sum + (Number(li.quantity) || 0), 0);
+        const itemsSummary = lineItems
+          .map((li) => `${li.item?.item_code ?? ''} ${li.item?.name ?? ''} (+${li.quantity} ${li.item?.unit ?? ''})`.trim())
+          .filter(Boolean)
+          .join('; ');
+        return {
+          reference_no: rec.reference_no,
+          received_date: rec.received_date,
+          source_type: rec.source_type,
+          po_number: rec.purchase_order?.po_number ?? '',
+          supplier_name: rec.supplier_name ?? '',
+          delivery_receipt_no: rec.delivery_receipt_no ?? '',
+          items_summary: itemsSummary || '—',
+          total_qty: totalQty,
+          status: rec.status,
+        };
+      });
+
+      const partsOutRows = allPartsOut.map((rec) => {
+        const lineItems = rec.items ?? [];
+        const totalQty = lineItems.reduce((sum, li) => sum + (Number(li.quantity) || 0), 0);
+        const itemsSummary = lineItems
+          .map((li) => `${li.item?.item_code ?? ''} ${li.item?.name ?? ''} (-${li.quantity} ${li.item?.unit ?? ''})`.trim())
+          .filter(Boolean)
+          .join('; ');
+        const assignedUnit = rec.vehicle
+          ? `${rec.vehicle.asset_code} — ${rec.vehicle.name}${rec.vehicle.plate_number ? ` (${rec.vehicle.plate_number})` : ''}`
+          : rec.equipment
+          ? `${rec.equipment.asset_code} — ${rec.equipment.name}`
+          : '—';
+        return {
+          reference_no: rec.reference_no,
+          issued_date: rec.issued_date,
+          assignment_type: rec.assignment_type,
+          assigned_unit: assignedUnit,
+          requested_by: rec.requested_by,
+          approved_by: rec.approved_by ?? '',
+          purpose: rec.purpose,
+          items_summary: itemsSummary || '—',
+          total_qty: totalQty,
+          status: rec.status,
+        };
+      });
+
+      const vehicleRows = allVehicles.map((v) => ({
+        asset_code: v.asset_code,
+        name: v.name,
+        vehicle_type: v.vehicle_type,
+        brand: v.brand ?? '',
+        model: v.model ?? '',
+        plate_number: v.plate_number ?? '',
+        serial_number: v.serial_number ?? '',
+        status: v.status,
       }));
 
-      for (const [extraName, extraRows] of Array.from(extraBuckets.entries()).sort((a, b) =>
-        a[0].localeCompare(b[0])
-      )) {
-        groups.push({
-          categoryName: extraName,
-          rows: extraRows.sort(sortByCode),
-        });
-      }
+      const partsListRows = allInventoryItems.map((item) => ({
+        item_code: item.item_code,
+        name: item.name,
+        category: item.category?.name ?? 'Uncategorized',
+        description: item.description ?? '',
+        unit: item.unit,
+        preferred_supplier: item.preferred_supplier?.name ?? '',
+        unit_cost: Number(item.unit_cost) || 0,
+        location: item.location ?? '',
+      }));
 
       const periodLabel = `${MONTHS[month - 1]} ${year}`;
-      await exportMonthlyInventoryByCategoryExcel(
-        `Monthly Inventory Report - ${periodLabel}`,
+      const sheets: MonthlyModuleSheet[] = [
+        {
+          sheetName: 'Inventory',
+          title: 'Monthly Report — Inventory',
+          subtitle: 'Warehouse & Purchasing',
+          columns: [
+            { header: 'Item Code', key: 'item_code' },
+            { header: 'Item Name', key: 'name' },
+            { header: 'Category', key: 'category' },
+            { header: 'Unit', key: 'unit' },
+            { header: 'Beginning Inv', key: 'beginning_qty' },
+            { header: 'Parts In', key: 'parts_in_qty' },
+            { header: 'Parts Out', key: 'parts_out_qty' },
+            { header: 'Ending Inv', key: 'ending_qty' },
+            { header: 'On Hand', key: 'quantity_on_hand' },
+            { header: 'Min Stock', key: 'min_stock_level' },
+            { header: 'Unit Cost', key: 'unit_cost' },
+            { header: 'Status', key: 'status' },
+          ],
+          rows: inventoryRows,
+          sumKeys: ['beginning_qty', 'parts_in_qty', 'parts_out_qty', 'ending_qty', 'quantity_on_hand'],
+        },
+        {
+          sheetName: 'Purchase Orders',
+          title: 'Monthly Report — Purchase Orders',
+          subtitle: 'Warehouse & Purchasing',
+          columns: [
+            { header: 'PO Number', key: 'po_number' },
+            { header: 'Order Date', key: 'order_date' },
+            { header: 'Expected Delivery', key: 'expected_delivery_date' },
+            { header: 'Supplier', key: 'supplier' },
+            { header: 'Items', key: 'items_summary' },
+            { header: 'Total Amount', key: 'total_amount' },
+            { header: 'Status', key: 'status' },
+            { header: 'Notes', key: 'notes' },
+          ],
+          rows: poRows,
+          sumKeys: ['total_amount'],
+        },
+        {
+          sheetName: 'Parts In',
+          title: 'Monthly Report — Parts In',
+          subtitle: 'Warehouse & Purchasing',
+          columns: [
+            { header: 'Reference #', key: 'reference_no' },
+            { header: 'Date Received', key: 'received_date' },
+            { header: 'Source', key: 'source_type' },
+            { header: 'PO #', key: 'po_number' },
+            { header: 'Supplier', key: 'supplier_name' },
+            { header: 'DR #', key: 'delivery_receipt_no' },
+            { header: 'Items Received', key: 'items_summary' },
+            { header: 'Total Qty', key: 'total_qty' },
+            { header: 'Status', key: 'status' },
+          ],
+          rows: partsInRows,
+          sumKeys: ['total_qty'],
+        },
+        {
+          sheetName: 'Parts Out',
+          title: 'Monthly Report — Parts Out',
+          subtitle: 'Warehouse & Purchasing',
+          columns: [
+            { header: 'Reference #', key: 'reference_no' },
+            { header: 'Issued Date', key: 'issued_date' },
+            { header: 'Assignment', key: 'assignment_type' },
+            { header: 'Assigned Unit', key: 'assigned_unit' },
+            { header: 'Requested By', key: 'requested_by' },
+            { header: 'Approved By', key: 'approved_by' },
+            { header: 'Purpose', key: 'purpose' },
+            { header: 'Items Issued', key: 'items_summary' },
+            { header: 'Total Qty', key: 'total_qty' },
+            { header: 'Status', key: 'status' },
+          ],
+          rows: partsOutRows,
+          sumKeys: ['total_qty'],
+        },
+        {
+          sheetName: 'Vehicle List',
+          title: 'Monthly Report — Vehicle List',
+          subtitle: 'Fleet & Master Data',
+          columns: [
+            { header: 'Asset Code', key: 'asset_code' },
+            { header: 'Name', key: 'name' },
+            { header: 'Type', key: 'vehicle_type' },
+            { header: 'Brand', key: 'brand' },
+            { header: 'Model', key: 'model' },
+            { header: 'Plate #', key: 'plate_number' },
+            { header: 'Serial #', key: 'serial_number' },
+            { header: 'Status', key: 'status' },
+          ],
+          rows: vehicleRows,
+        },
+        {
+          sheetName: 'Parts Lists',
+          title: 'Monthly Report — Parts Lists',
+          subtitle: 'Fleet & Master Data',
+          columns: [
+            { header: 'Item Code', key: 'item_code' },
+            { header: 'Item Name', key: 'name' },
+            { header: 'Category', key: 'category' },
+            { header: 'Description', key: 'description' },
+            { header: 'Unit', key: 'unit' },
+            { header: 'Preferred Supplier', key: 'preferred_supplier' },
+            { header: 'Unit Cost', key: 'unit_cost' },
+            { header: 'Location', key: 'location' },
+          ],
+          rows: partsListRows,
+        },
+      ];
+
+      await exportMonthlyModulesExcel(
+        `Monthly Reports - ${periodLabel}`,
         periodLabel,
-        groups
+        sheets
       );
 
       setFeedback({
         type: 'success',
-        msg: `Monthly inventory report generated for ${periodLabel} (${seenItemIds.size} items across ${groups.length} category sheets).`,
+        msg: `Monthly Excel report generated for ${periodLabel} across 6 module worksheets (Inventory, Purchase Orders, Parts In, Parts Out, Vehicle List, Parts Lists).`,
       });
     } catch (err) {
       setFeedback({
@@ -340,52 +566,52 @@ export function MonthlyInventoryClient({
         titleAccent="Inventory"
         subtitle="Beginning Inventory + Parts In − Parts Out = Ending Inventory from verified transactions."
         actions={
-          <>
-            <button
-              type="button"
-              onClick={() =>
-                exportToExcel(
-                  `Monthly Inventory - ${MONTHS[month - 1]} ${year}`,
-                  `${MONTHS[month - 1]} ${year}`,
-                  exportCols,
-                  exportRows
-                )
-              }
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
-            >
-              <FileSpreadsheet className="h-4 w-4 text-emerald-400" /> Excel
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                exportToPdf(
-                  `Monthly Inventory - ${MONTHS[month - 1]} ${year}`,
-                  'Monthly Inventory Summary',
-                  `${MONTHS[month - 1]} ${year}`,
-                  exportCols,
-                  exportRows
-                )
-              }
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
-            >
-              <FileText className="h-4 w-4 text-red-400" /> PDF
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                printReport(
-                  'Monthly Inventory Summary',
-                  `Period: ${MONTHS[month - 1]} ${year}`,
-                  exportCols,
-                  exportRows
-                )
-              }
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
-            >
-              <Printer className="h-4 w-4" /> Print
-            </button>
-            {canGenerate && (
-              <>
+          <div className="flex flex-col items-stretch gap-2 sm:items-end">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  exportToExcel(
+                    `Monthly Inventory - ${MONTHS[month - 1]} ${year}`,
+                    `${MONTHS[month - 1]} ${year}`,
+                    exportCols,
+                    exportRows
+                  )
+                }
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+              >
+                <FileSpreadsheet className="h-4 w-4 text-emerald-400" /> Excel
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  exportToPdf(
+                    `Monthly Inventory - ${MONTHS[month - 1]} ${year}`,
+                    'Monthly Inventory Summary',
+                    `${MONTHS[month - 1]} ${year}`,
+                    exportCols,
+                    exportRows
+                  )
+                }
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+              >
+                <FileText className="h-4 w-4 text-red-400" /> PDF
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  printReport(
+                    'Monthly Inventory Summary',
+                    `Period: ${MONTHS[month - 1]} ${year}`,
+                    exportCols,
+                    exportRows
+                  )
+                }
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+              >
+                <Printer className="h-4 w-4" /> Print
+              </button>
+              {canGenerate && (
                 <button
                   type="button"
                   onClick={openAdjustment}
@@ -394,27 +620,31 @@ export function MonthlyInventoryClient({
                   <Plus className="h-4 w-4 text-orange-400" />
                   Add New
                 </button>
+              )}
+            </div>
+            <div className="flex flex-col gap-2 sm:items-end">
+              {canGenerate && (
                 <button
                   type="button"
                   onClick={handleGenerate}
                   disabled={loading || generatingReport}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-orange-500 to-orange-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:from-orange-400 hover:to-orange-500 disabled:opacity-50"
+                  className="inline-flex min-w-[215px] items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-orange-500 to-orange-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:from-orange-400 hover:to-orange-500 disabled:opacity-50"
                 >
                   <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
                   Generate / Refresh Snapshot
                 </button>
-              </>
-            )}
-            <button
-              type="button"
-              onClick={handleGenerateMonthlyReports}
-              disabled={generatingReport || loading}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:bg-emerald-500 disabled:opacity-50"
-            >
-              <FileSpreadsheet className={`h-4 w-4 ${generatingReport ? 'animate-pulse' : ''}`} />
-              {generatingReport ? 'Generating Report...' : 'Generate Monthly Reports'}
-            </button>
-          </>
+              )}
+              <button
+                type="button"
+                onClick={handleGenerateMonthlyReports}
+                disabled={generatingReport || loading}
+                className="inline-flex min-w-[215px] items-center justify-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:bg-emerald-500 disabled:opacity-50"
+              >
+                <FileSpreadsheet className={`h-4 w-4 ${generatingReport ? 'animate-pulse' : ''}`} />
+                {generatingReport ? 'Generating Report...' : 'Generate Monthly Reports'}
+              </button>
+            </div>
+          </div>
         }
       />
 
