@@ -667,3 +667,363 @@ export function printDocument() {
     window.print();
   }
 }
+
+export interface MonthlyCategoryReportRow {
+  itemCode: string;
+  itemName: string;
+  category: string;
+  unit: string;
+  beginningQty: number;
+  partsInQty: number;
+  partsOutQty: number;
+  endingQty: number;
+}
+
+export interface MonthlyCategorySheetGroup {
+  categoryName: string;
+  rows: MonthlyCategoryReportRow[];
+}
+
+function makeUniqueSheetName(rawName: string, usedNames: Set<string>): string {
+  const cleaned =
+    rawName
+      .replace(/[\\/*?:[\]]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim() || 'Category';
+
+  let candidate = cleaned.slice(0, 31).trim() || 'Category';
+  let suffixNum = 2;
+  while (usedNames.has(candidate.toLowerCase())) {
+    const suffix = ` (${suffixNum})`;
+    candidate = `${cleaned.slice(0, Math.max(1, 31 - suffix.length)).trim()}${suffix}`;
+    suffixNum += 1;
+  }
+  usedNames.add(candidate.toLowerCase());
+  return candidate;
+}
+
+export async function exportMonthlyInventoryByCategoryExcel(
+  filename: string,
+  periodLabel: string,
+  groups: MonthlyCategorySheetGroup[]
+) {
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = 'BOSS TRADING Inventory & Fleet Operations';
+  workbook.created = new Date();
+
+  const generatedAt = new Date().toLocaleString();
+  const usedSheetNames = new Set<string>();
+  const effectiveGroups: MonthlyCategorySheetGroup[] =
+    groups.length > 0 ? groups : [{ categoryName: 'Monthly Inventory', rows: [] }];
+
+  const headers = [
+    'Item Code',
+    'Item Name',
+    'Category',
+    'Unit',
+    'Beginning Inventory',
+    'Total Parts In',
+    'Total Parts Out',
+    'Ending Inventory',
+  ];
+
+  const colSpecs: Array<{
+    align: 'left' | 'center' | 'right';
+    minW: number;
+    maxW: number;
+    isNum: boolean;
+  }> = [
+    { align: 'center', minW: 14, maxW: 20, isNum: false },
+    { align: 'left', minW: 26, maxW: 46, isNum: false },
+    { align: 'left', minW: 18, maxW: 30, isNum: false },
+    { align: 'center', minW: 11, maxW: 16, isNum: false },
+    { align: 'right', minW: 19, maxW: 24, isNum: true },
+    { align: 'right', minW: 16, maxW: 22, isNum: true },
+    { align: 'right', minW: 16, maxW: 22, isNum: true },
+    { align: 'right', minW: 18, maxW: 24, isNum: true },
+  ];
+
+  for (const group of effectiveGroups) {
+    const sheetName = makeUniqueSheetName(group.categoryName, usedSheetNames);
+    const worksheet = workbook.addWorksheet(sheetName, {
+      views: [{ state: 'frozen', ySplit: 4 }],
+      pageSetup: {
+        orientation: 'landscape',
+        fitToPage: true,
+        fitToWidth: 1,
+        fitToHeight: 0,
+      },
+    });
+
+    // Compute optimal column widths from headers and data
+    const colWidths = headers.map((hdr, idx) => {
+      const spec = colSpecs[idx];
+      let maxLen = hdr.length + 5;
+      for (const r of group.rows) {
+        const val = [
+          r.itemCode,
+          r.itemName,
+          r.category,
+          r.unit,
+          r.beginningQty,
+          r.partsInQty,
+          r.partsOutQty,
+          r.endingQty,
+        ][idx];
+        const str = val === null || val === undefined ? '' : String(val);
+        const longestLine = str
+          .split(/\r?\n/)
+          .reduce((m, line) => Math.max(m, line.length), 0);
+        if (longestLine + 4 > maxLen) {
+          maxLen = longestLine + 4;
+        }
+      }
+      return Math.min(Math.max(maxLen, spec.minW), spec.maxW);
+    });
+
+    worksheet.columns = colWidths.map((w) => ({ width: w }));
+
+    // Row 1: Company Banner
+    worksheet.mergeCells('A1:H1');
+    const r1 = worksheet.getRow(1);
+    r1.height = 24;
+    const c1 = worksheet.getCell('A1');
+    c1.value = 'BOSS TRADING — INVENTORY & FLEET OPERATIONS';
+    c1.font = { name: 'Aptos', size: 11, bold: true, color: { argb: 'FFFB923C' } };
+    c1.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF14171C' } };
+    c1.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+
+    // Row 2: Report Title & Category
+    worksheet.mergeCells('A2:H2');
+    const r2 = worksheet.getRow(2);
+    r2.height = 28;
+    const c2 = worksheet.getCell('A2');
+    c2.value = `MONTHLY INVENTORY REPORT — ${group.categoryName.toUpperCase()}`;
+    c2.font = { name: 'Aptos', size: 14, bold: true, color: { argb: 'FFFFFFFF' } };
+    c2.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF14171C' } };
+    c2.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+
+    // Row 3: Reporting Period & Formula
+    worksheet.mergeCells('A3:H3');
+    const r3 = worksheet.getRow(3);
+    r3.height = 22;
+    const c3 = worksheet.getCell('A3');
+    c3.value = `Reporting Period: ${periodLabel}   |   Records: ${group.rows.length}   |   Formula: Beginning Inventory + Parts In − Parts Out = Ending Inventory   |   Generated: ${generatedAt}`;
+    c3.font = { name: 'Aptos', size: 9.5, italic: true, color: { argb: 'FFCBD5E1' } };
+    c3.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E232A' } };
+    c3.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+    for (let col = 1; col <= 8; col++) {
+      worksheet.getCell(3, col).border = {
+        bottom: { style: 'medium', color: { argb: 'FFF97316' } },
+      };
+    }
+
+    // Row 4: Table Column Headers
+    const headerRow = worksheet.getRow(4);
+    headerRow.height = 28;
+    headers.forEach((hdr, idx) => {
+      const cell = headerRow.getCell(idx + 1);
+      cell.value = hdr;
+      cell.font = { name: 'Aptos', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1A1D21' } };
+      cell.alignment = {
+        vertical: 'middle',
+        horizontal: colSpecs[idx].align,
+        wrapText: true,
+      };
+      cell.border = {
+        top: { style: 'thin', color: { argb: 'FF1A1D21' } },
+        left: { style: 'thin', color: { argb: 'FF2D333B' } },
+        right: { style: 'thin', color: { argb: 'FF2D333B' } },
+        bottom: { style: 'medium', color: { argb: 'FFF97316' } },
+      };
+    });
+
+    if (group.rows.length === 0) {
+      // Empty category row
+      const emptyRow = worksheet.getRow(5);
+      emptyRow.height = 28;
+      worksheet.mergeCells('A5:H5');
+      const emptyCell = emptyRow.getCell(1);
+      emptyCell.value = `No inventory records found for "${group.categoryName}" in ${periodLabel}.`;
+      emptyCell.font = { name: 'Aptos', size: 10.5, italic: true, color: { argb: 'FF64748B' } };
+      emptyCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+      emptyCell.alignment = { vertical: 'middle', horizontal: 'center' };
+      for (let col = 1; col <= 8; col++) {
+        emptyRow.getCell(col).border = {
+          top: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+          left: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+          bottom: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+          right: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+        };
+      }
+
+      // Totals Row (0s)
+      const totalRow = worksheet.getRow(6);
+      totalRow.height = 26;
+      worksheet.mergeCells('A6:D6');
+      totalRow.getCell(1).value = 'CATEGORY TOTAL (0 items)';
+      for (let col = 1; col <= 8; col++) {
+        const cell = totalRow.getCell(col);
+        if (col >= 5) {
+          cell.value = 0;
+          cell.numFmt = '#,##0.##';
+        }
+        cell.font = { name: 'Aptos', size: 11, bold: true, color: { argb: 'FF0F172A' } };
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF7ED' } };
+        cell.alignment = { vertical: 'middle', horizontal: col <= 4 ? 'left' : 'right', indent: col <= 4 ? 1 : 0 };
+        cell.border = {
+          top: { style: 'thin', color: { argb: 'FFF97316' } },
+          left: { style: 'thin', color: { argb: 'FFFED7AA' } },
+          right: { style: 'thin', color: { argb: 'FFFED7AA' } },
+          bottom: { style: 'double', color: { argb: 'FFF97316' } },
+        };
+      }
+      continue;
+    }
+
+    let sumBeg = 0;
+    let sumIn = 0;
+    let sumOut = 0;
+    let sumEnd = 0;
+
+    group.rows.forEach((item, idx) => {
+      const rowNum = 5 + idx;
+      const row = worksheet.getRow(rowNum);
+      const isAlt = idx % 2 === 1;
+
+      const beg = Number(item.beginningQty) || 0;
+      const pIn = Number(item.partsInQty) || 0;
+      const pOut = Number(item.partsOutQty) || 0;
+      const end = Number(item.endingQty) || 0;
+
+      sumBeg += beg;
+      sumIn += pIn;
+      sumOut += pOut;
+      sumEnd += end;
+
+      const vals: Array<string | number> = [
+        item.itemCode,
+        item.itemName,
+        item.category,
+        item.unit,
+        beg,
+        pIn,
+        pOut,
+        end,
+      ];
+
+      let maxLines = 1;
+      vals.forEach((v, colIdx) => {
+        const cell = row.getCell(colIdx + 1);
+        cell.value = v;
+
+        const w = colWidths[colIdx] || 16;
+        const str = String(v ?? '');
+        const wrappedCount = str
+          .split(/\r?\n/)
+          .reduce((acc, line) => acc + Math.max(1, Math.ceil(line.length / Math.max(1, w - 3))), 0);
+        if (wrappedCount > maxLines) maxLines = wrappedCount;
+
+        const fontColor =
+          colIdx === 5
+            ? 'FF047857'
+            : colIdx === 6
+            ? 'FFB91C1C'
+            : 'FF0F172A';
+
+        cell.font = {
+          name: 'Aptos',
+          size: 10.5,
+          bold: colIdx === 0 || colIdx === 7,
+          color: { argb: fontColor },
+        };
+        cell.fill = {
+          type: 'pattern',
+          pattern: 'solid',
+          fgColor: { argb: isAlt ? 'FFF8FAFC' : 'FFFFFFFF' },
+        };
+        cell.alignment = {
+          vertical: 'middle',
+          horizontal: colSpecs[colIdx].align,
+          wrapText: true,
+        };
+        cell.border = {
+          top: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+          left: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+          bottom: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+          right: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+        };
+        if (colSpecs[colIdx].isNum) {
+          cell.numFmt = '#,##0.##';
+        }
+      });
+
+      row.height = Math.max(22, Math.min(maxLines, 6) * 15 + 6);
+    });
+
+    const lastDataRow = 4 + group.rows.length;
+    worksheet.autoFilter = {
+      from: { row: 4, column: 1 },
+      to: { row: lastDataRow, column: 8 },
+    };
+
+    // Category Totals Row
+    const totalRowNum = lastDataRow + 1;
+    const totalRow = worksheet.getRow(totalRowNum);
+    totalRow.height = 26;
+    worksheet.mergeCells(`A${totalRowNum}:D${totalRowNum}`);
+    totalRow.getCell(1).value = `CATEGORY TOTAL (${group.rows.length} ${group.rows.length === 1 ? 'item' : 'items'})`;
+
+    const totalConfigs: Array<{ col: number; letter: string; result: number; color: string }> = [
+      { col: 5, letter: 'E', result: sumBeg, color: 'FF0F172A' },
+      { col: 6, letter: 'F', result: sumIn, color: 'FF047857' },
+      { col: 7, letter: 'G', result: sumOut, color: 'FFB91C1C' },
+      { col: 8, letter: 'H', result: sumEnd, color: 'FFC2410C' },
+    ];
+
+    for (let col = 1; col <= 4; col++) {
+      const cell = totalRow.getCell(col);
+      cell.font = { name: 'Aptos', size: 11, bold: true, color: { argb: 'FF0F172A' } };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF7ED' } };
+      cell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+      cell.border = {
+        top: { style: 'thin', color: { argb: 'FFF97316' } },
+        left: { style: 'thin', color: { argb: 'FFFED7AA' } },
+        right: { style: 'thin', color: { argb: 'FFFED7AA' } },
+        bottom: { style: 'double', color: { argb: 'FFF97316' } },
+      };
+    }
+
+    for (const cfg of totalConfigs) {
+      const cell = totalRow.getCell(cfg.col);
+      cell.value = {
+        formula: `SUM(${cfg.letter}5:${cfg.letter}${lastDataRow})`,
+        result: cfg.result,
+      };
+      cell.numFmt = '#,##0.##';
+      cell.font = { name: 'Aptos', size: 11, bold: true, color: { argb: cfg.color } };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF7ED' } };
+      cell.alignment = { vertical: 'middle', horizontal: 'right' };
+      cell.border = {
+        top: { style: 'thin', color: { argb: 'FFF97316' } },
+        left: { style: 'thin', color: { argb: 'FFFED7AA' } },
+        right: { style: 'thin', color: { argb: 'FFFED7AA' } },
+        bottom: { style: 'double', color: { argb: 'FFF97316' } },
+      };
+    }
+  }
+
+  const buffer = await workbook.xlsx.writeBuffer();
+  const blob = new Blob([buffer], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${formatBossFilename(filename)}.xlsx`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}

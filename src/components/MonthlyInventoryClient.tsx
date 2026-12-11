@@ -3,9 +3,17 @@
 import { useState, useMemo } from 'react';
 import { CalendarRange, RefreshCw, FileSpreadsheet, FileText, Printer, Search, Plus, Eye, X, ArrowDownToLine, ArrowUpFromLine, Boxes } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { fetchAllRows } from '@/lib/supabase/queries';
 import type { Category, InventoryItem, InventoryTransaction, MonthlySnapshot, UserRole } from '@/lib/types';
 import { formatDate, formatNumber } from '@/lib/utils';
-import { exportToExcel, exportToPdf, printReport } from '@/lib/export';
+import {
+  exportMonthlyInventoryByCategoryExcel,
+  exportToExcel,
+  exportToPdf,
+  printReport,
+  type MonthlyCategoryReportRow,
+  type MonthlyCategorySheetGroup,
+} from '@/lib/export';
 import { PageHeader } from './PageHeader';
 import {
   FormModal,
@@ -47,6 +55,7 @@ export function MonthlyInventoryClient({
   const [page, setPage] = useState(1);
   const pageSize = 25;
   const [loading, setLoading] = useState(false);
+  const [generatingReport, setGeneratingReport] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; msg: string } | null>(null);
 
   // Adjustment / Reconciliation modal state
@@ -159,6 +168,116 @@ export function MonthlyInventoryClient({
       setFeedback({ type: 'error', msg: err instanceof Error ? err.message : 'Generation failed.' });
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleGenerateMonthlyReports = async () => {
+    setGeneratingReport(true);
+    setFeedback(null);
+    try {
+      const supabase = createClient();
+
+      // Refresh snapshot from latest verified transactions if user has write access
+      if (canGenerate) {
+        const { error: rpcError } = await supabase.rpc('generate_monthly_snapshot', {
+          p_year: year,
+          p_month: month,
+        });
+        if (rpcError) throw rpcError;
+      }
+
+      // Fetch ALL snapshots for the selected month/year and ALL active categories
+      const [allSnapshots, { data: dbCategories, error: catError }] = await Promise.all([
+        fetchAllRows<MonthlySnapshot>((from, to) =>
+          supabase
+            .from('monthly_inventory_snapshots')
+            .select('*, item:inventory_items(item_code, name, unit, category_id, category:categories(name))')
+            .eq('year', year)
+            .eq('month', month)
+            .order('id', { ascending: true })
+            .range(from, to)
+        ),
+        supabase.from('categories').select('*').eq('is_archived', false).order('name'),
+      ]);
+
+      if (catError) throw catError;
+
+      setSnapshots(allSnapshots);
+
+      const categoryList = (dbCategories ?? []) as Category[];
+      const seenItemIds = new Set<string>();
+      const byCategoryId = new Map<string, MonthlyCategoryReportRow[]>();
+      const extraBuckets = new Map<string, MonthlyCategoryReportRow[]>();
+
+      for (const cat of categoryList) {
+        byCategoryId.set(cat.id, []);
+      }
+
+      for (const snap of allSnapshots) {
+        if (!snap.item_id || seenItemIds.has(snap.item_id)) continue;
+        seenItemIds.add(snap.item_id);
+
+        const itemInfo = snap.item as
+          | (InventoryItem & { category_id?: string | null; category?: { name?: string } | null })
+          | undefined;
+        const catId = itemInfo?.category_id ?? null;
+        const catName = itemInfo?.category?.name?.trim() || 'Uncategorized';
+
+        const row: MonthlyCategoryReportRow = {
+          itemCode: itemInfo?.item_code ?? '',
+          itemName: itemInfo?.name ?? '',
+          category: catName,
+          unit: itemInfo?.unit ?? '',
+          beginningQty: Number(snap.beginning_qty) || 0,
+          partsInQty: Number(snap.parts_in_qty) || 0,
+          partsOutQty: Number(snap.parts_out_qty) || 0,
+          endingQty: Number(snap.ending_qty) || 0,
+        };
+
+        if (catId && byCategoryId.has(catId)) {
+          byCategoryId.get(catId)!.push(row);
+        } else {
+          const existing = extraBuckets.get(catName) ?? [];
+          existing.push(row);
+          extraBuckets.set(catName, existing);
+        }
+      }
+
+      const sortByCode = (a: MonthlyCategoryReportRow, b: MonthlyCategoryReportRow) =>
+        a.itemCode.localeCompare(b.itemCode, undefined, { numeric: true, sensitivity: 'base' });
+
+      const groups: MonthlyCategorySheetGroup[] = categoryList.map((cat) => ({
+        categoryName: cat.name,
+        rows: (byCategoryId.get(cat.id) ?? []).sort(sortByCode),
+      }));
+
+      for (const [extraName, extraRows] of Array.from(extraBuckets.entries()).sort((a, b) =>
+        a[0].localeCompare(b[0])
+      )) {
+        groups.push({
+          categoryName: extraName,
+          rows: extraRows.sort(sortByCode),
+        });
+      }
+
+      const periodLabel = `${MONTHS[month - 1]} ${year}`;
+      await exportMonthlyInventoryByCategoryExcel(
+        `Monthly Inventory Report - ${periodLabel}`,
+        periodLabel,
+        groups
+      );
+
+      setFeedback({
+        type: 'success',
+        msg: `Monthly inventory report generated for ${periodLabel} (${seenItemIds.size} items across ${groups.length} category sheets).`,
+      });
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        msg: err instanceof Error ? err.message : 'Failed to generate monthly report.',
+      });
+    } finally {
+      setGeneratingReport(false);
     }
   };
 
@@ -278,7 +397,7 @@ export function MonthlyInventoryClient({
                 <button
                   type="button"
                   onClick={handleGenerate}
-                  disabled={loading}
+                  disabled={loading || generatingReport}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-orange-500 to-orange-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:from-orange-400 hover:to-orange-500 disabled:opacity-50"
                 >
                   <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
@@ -286,6 +405,15 @@ export function MonthlyInventoryClient({
                 </button>
               </>
             )}
+            <button
+              type="button"
+              onClick={handleGenerateMonthlyReports}
+              disabled={generatingReport || loading}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:bg-emerald-500 disabled:opacity-50"
+            >
+              <FileSpreadsheet className={`h-4 w-4 ${generatingReport ? 'animate-pulse' : ''}`} />
+              {generatingReport ? 'Generating Report...' : 'Generate Monthly Reports'}
+            </button>
           </>
         }
       />
