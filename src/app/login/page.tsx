@@ -16,7 +16,10 @@ import {
   Loader2,
 } from 'lucide-react';
 import { InstallAppPrompt } from '@/components/InstallAppPrompt';
-import { SESSION_CONFLICT_MESSAGE } from '@/lib/session-security';
+import {
+  INACTIVITY_EXPIRED_MESSAGE,
+  SESSION_CONFLICT_MESSAGE,
+} from '@/lib/session-security';
 
 function BrandLogo() {
   return (
@@ -47,8 +50,10 @@ export default function LoginPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const reason = params.get('reason');
-    if (reason === 'session_conflict' || reason === 'session_expired') {
+    if (reason === 'session_conflict') {
       setError(SESSION_CONFLICT_MESSAGE);
+    } else if (reason === 'session_expired') {
+      setError(INACTIVITY_EXPIRED_MESSAGE);
     }
   }, []);
 

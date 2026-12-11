@@ -95,7 +95,15 @@ export async function proxy(request: NextRequest) {
 
     const url = request.nextUrl.clone();
     url.pathname = '/login';
-    url.searchParams.set('reason', 'session_conflict');
+    const meta = (user.app_metadata ?? {}) as Record<string, unknown>;
+    const expiresAt = Number(meta.boss_active_session_expires_at ?? 0);
+    const reason =
+      meta.boss_session_conflict_at
+        ? 'session_conflict'
+        : expiresAt > 0 && Date.now() > expiresAt
+        ? 'session_expired'
+        : 'session_expired';
+    url.searchParams.set('reason', reason);
     const redirectRes = NextResponse.redirect(url);
     clearAuthCookies(
       redirectRes,

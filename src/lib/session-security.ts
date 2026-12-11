@@ -2,8 +2,11 @@ import type { NextResponse } from 'next/server';
 
 export const BOSS_SESSION_COOKIE = 'boss_session_id';
 export const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
+export const INACTIVITY_TIMEOUT_MS = 15 * 60 * 1000; // 15 minutes
 export const SESSION_CONFLICT_MESSAGE =
   'Your session has expired because this account was accessed from another device or location. Please log in again.';
+export const INACTIVITY_EXPIRED_MESSAGE =
+  'Your session has expired due to inactivity. Please log in again to continue.';
 
 export interface SessionAppMetadata {
   boss_active_session_id?: string | null;

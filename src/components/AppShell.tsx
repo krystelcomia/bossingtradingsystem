@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -21,10 +21,15 @@ import {
   Menu,
   X,
   Building2,
+  Clock,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import type { UserProfile, UserRole } from '@/lib/types';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import {
+  INACTIVITY_EXPIRED_MESSAGE,
+  INACTIVITY_TIMEOUT_MS,
+} from '@/lib/session-security';
 import { cn } from '@/lib/utils';
 
 const BossChatWidget = dynamic(
@@ -99,6 +104,10 @@ export function AppShell({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [signOutOpen, setSignOutOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [sessionExpiredOpen, setSessionExpiredOpen] = useState(false);
+  const [sessionExpiredLoading, setSessionExpiredLoading] = useState(false);
+  const sessionExpiredRef = useRef(false);
+  const lastActivityRef = useRef<number>(Date.now());
 
   useEffect(() => {
     setLiveProfile(profile);
@@ -116,13 +125,47 @@ export function AppShell({
     const supabase = createClient();
     let active = true;
 
+    const triggerInactivityExpiration = () => {
+      if (sessionExpiredRef.current) return;
+      sessionExpiredRef.current = true;
+      setSessionExpiredOpen(true);
+      // Immediately invalidate backend session & cookies without redirecting yet
+      void fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+    };
+
+    const recordActivity = () => {
+      if (sessionExpiredRef.current) return;
+      lastActivityRef.current = Date.now();
+    };
+
+    const activityEvents: Array<keyof WindowEventMap> = [
+      'mousemove',
+      'mousedown',
+      'keydown',
+      'touchstart',
+      'scroll',
+      'pointerdown',
+    ];
+    for (const evt of activityEvents) {
+      window.addEventListener(evt, recordActivity, { passive: true });
+    }
+
     const verifyActiveSession = async () => {
-      if (!active) return;
+      if (!active || sessionExpiredRef.current) return;
+      if (Date.now() - lastActivityRef.current >= INACTIVITY_TIMEOUT_MS) {
+        triggerInactivityExpiration();
+        return;
+      }
       try {
         const res = await fetch('/api/auth/session', { cache: 'no-store' });
         if (!res.ok) {
-          await supabase.auth.signOut();
-          window.location.assign('/login?reason=session_conflict');
+          const data = (await res.json().catch(() => ({}))) as { reason?: string };
+          if (data.reason === 'session_expired') {
+            triggerInactivityExpiration();
+          } else {
+            await supabase.auth.signOut();
+            window.location.assign('/login?reason=session_conflict');
+          }
         }
       } catch {
         // Ignore transient network errors during background poll
@@ -137,7 +180,7 @@ export function AppShell({
 
     window.addEventListener('focus', onVisibilityOrFocus);
     document.addEventListener('visibilitychange', onVisibilityOrFocus);
-    const intervalId = window.setInterval(verifyActiveSession, 8000);
+    const intervalId = window.setInterval(verifyActiveSession, 5000);
 
     const channel = supabase
       .channel(`profile_sync_${profile.id}`)
@@ -173,12 +216,28 @@ export function AppShell({
     return () => {
       active = false;
       window.clearInterval(intervalId);
+      for (const evt of activityEvents) {
+        window.removeEventListener(evt, recordActivity);
+      }
       window.removeEventListener('focus', onVisibilityOrFocus);
       document.removeEventListener('visibilitychange', onVisibilityOrFocus);
       window.removeEventListener('boss:profile-updated', onProfileUpdated);
       supabase.removeChannel(channel);
     };
   }, [profile.id, router]);
+
+  const handleConfirmSessionExpired = async () => {
+    setSessionExpiredLoading(true);
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      const supabase = createClient();
+      await supabase.auth.signOut();
+    } catch {
+      // Proceed to login even if cleanup request fails
+    } finally {
+      window.location.assign('/login?reason=session_expired');
+    }
+  };
 
   const dashboardHref =
     liveProfile.role_name === 'admin'
@@ -346,6 +405,40 @@ export function AppShell({
         onConfirm={handleSignOut}
         onCancel={() => setSignOutOpen(false)}
       />
+
+      {sessionExpiredOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="session-expired-title"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4 backdrop-blur-[2px]"
+        >
+          <div className="w-full max-w-md overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl">
+            <div className="h-1.5 w-full bg-gradient-to-r from-orange-400 to-orange-600" />
+            <div className="flex items-center gap-3 border-b border-slate-200 px-5 py-4">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-orange-50 text-orange-600">
+                <Clock className="h-5 w-5" />
+              </div>
+              <h3 id="session-expired-title" className="text-base font-bold text-slate-900">
+                Session Expired
+              </h3>
+            </div>
+            <div className="px-5 py-4 text-sm leading-relaxed text-slate-600">
+              {INACTIVITY_EXPIRED_MESSAGE}
+            </div>
+            <div className="flex justify-end border-t border-slate-100 bg-slate-50 px-5 py-3">
+              <button
+                type="button"
+                onClick={handleConfirmSessionExpired}
+                disabled={sessionExpiredLoading}
+                className="inline-flex min-w-[96px] items-center justify-center rounded-lg bg-gradient-to-r from-orange-500 to-orange-600 px-5 py-2 text-sm font-semibold text-white shadow-sm transition-all hover:from-orange-400 hover:to-orange-500 disabled:opacity-60"
+              >
+                {sessionExpiredLoading ? 'Signing Out...' : 'OK'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
