@@ -227,7 +227,7 @@ export function MonthlyInventoryClient({
         fetchAllRows<PurchaseOrder>((from, to) =>
           supabase
             .from('purchase_orders')
-            .select('*, supplier:suppliers(name), items:po_items(quantity_ordered, item:inventory_items(item_code, name, unit))')
+            .select('*, supplier:suppliers(name), items:purchase_order_items(quantity_ordered, item:inventory_items(item_code, name, unit))')
             .gte('order_date', startStr)
             .lte('order_date', endStr)
             .order('order_date', { ascending: false })
